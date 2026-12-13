@@ -1,0 +1,35 @@
+name: acme
+topology:
+  nodes:
+    isp:
+      kind: linux
+      image: nicolaka/netshoot
+      exec:                       
+        - ip addr add 203.0.0.1/24 dev eth1
+        - sysctl -w net.ipv4.ip_forward=1
+        - iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+    fw:
+      kind: generic_vm
+      image: vrnetlab/opnsense:26.1.6
+      binds:
+        - fw-disk/fw.qcow2:/OPNsense-26.1.6-overlay.qcow2
+    switch:
+      kind: arista_ceos
+      image: ceos:4.37.0F
+      startup-config: configs/switch.conf
+      enforce-startup-config: true
+    pc1:
+      kind: linux
+      image: nicolaka/netshoot:latest
+    srv1:
+      kind: linux
+      image: dockurr/samba:latest
+      exec:
+        - ip addr add 10.0.200.10/24 dev eth1
+        - ip r del default
+        - ip route add default via 10.0.200.1
+  links:
+    - endpoints: ["pc1:eth1", "switch:eth2"]
+    - endpoints: ["srv1:eth1", "switch:eth18"]
+    - endpoints: ["fw:eth2", "switch:eth1"]
+    - endpoints: ["fw:eth1", "isp:eth1"]

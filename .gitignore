@@ -1,0 +1,13 @@
+vrnetlab/
+clab-*/
+*.qcow2
+*.lic
+stage0/backup/
+stage0/fw-disk/
+apikey*.txt
+client1/fw-disk/
+client1/configs/*.prev
+client1/configs/*.tmp
+CLAUDE.md
+ROADMAP.md
+client1/configs/fw.xml

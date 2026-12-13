@@ -1,0 +1,50 @@
+{
+  "freeTextAnnotations": [],
+  "freeShapeAnnotations": [],
+  "trafficRateAnnotations": [],
+  "scriptButtonAnnotations": [],
+  "groupStyleAnnotations": [],
+  "networkNodeAnnotations": [],
+  "nodeAnnotations": [
+    {
+      "id": "isp",
+      "position": {
+        "x": 160,
+        "y": 340
+      }
+    },
+    {
+      "id": "fw",
+      "position": {
+        "x": 320,
+        "y": 340
+      }
+    },
+    {
+      "id": "switch",
+      "position": {
+        "x": 500,
+        "y": 340
+      }
+    },
+    {
+      "id": "pc1",
+      "position": {
+        "x": 640,
+        "y": 500
+      }
+    },
+    {
+      "id": "srv1",
+      "position": {
+        "x": 700,
+        "y": 240
+      }
+    }
+  ],
+  "edgeAnnotations": [],
+  "aliasEndpointAnnotations": [],
+  "viewerSettings": {
+    "nodeStyle": "boxed"
+  }
+}

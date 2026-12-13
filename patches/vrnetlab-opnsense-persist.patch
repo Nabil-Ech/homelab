@@ -1,0 +1,88 @@
+diff --git a/opnsense/docker/launch.py b/opnsense/docker/launch.py
+index 18e28e3..4a01744 100644
+--- a/opnsense/docker/launch.py
++++ b/opnsense/docker/launch.py
+@@ -5,6 +5,7 @@ import ipaddress
+ import logging
+ import os
+ import re
++import subprocess
+ import signal
+ import sys
+ 
+@@ -15,7 +16,33 @@ def handle_SIGCHLD(signal, frame):
+     os.waitpid(-1, os.WNOHANG)
+ 
+ 
++VR = None  # set in __main__, used by handle_SIGTERM
++
++
+ def handle_SIGTERM(signal, frame):
++    """Clean shutdown (homelab patch).
++
++    Killing qemu outright corrupts the UFS disk (recent writes are lost), which
++    matters once the disk is persisted with a bind mount. Press the ACPI power
++    button and give OPNsense up to 90 s to halt before exiting. Needs a stop
++    timeout longer than docker's default 10 s, e.g. `docker stop -t 120`.
++    """
++    import time
++
++    if VR is not None:
++        for vm in VR.vms:
++            p = getattr(vm, "p", None)
++            if p is None or p.poll() is not None:
++                continue
++            try:
++                vm._qemu_monitor_cmd("system_powerdown")
++                logging.getLogger().info("SIGTERM: sent ACPI powerdown, waiting for the VM")
++                deadline = time.time() + 90
++                while p.poll() is None and time.time() < deadline:
++                    time.sleep(1)
++                logging.getLogger().info("SIGTERM: VM stopped=%s", p.poll() is not None)
++            except Exception as e:
++                logging.getLogger().error("SIGTERM: clean shutdown failed: %s", e)
+     sys.exit(0)
+ 
+ 
+@@ -70,7 +97,9 @@ class OPNsense_vm(vrnetlab.VM):
+     def __init__(self, hostname, username, password, nics, conn_mode):
+         disk_image = ""
+         for e in sorted(os.listdir("/")):
+-            if re.search(r"\.qcow2$", e):
++            # skip the overlay: when it is bind-mounted for persistence it
++            # sorts before the base image ("-" < ".")
++            if re.search(r"\.qcow2$", e) and not e.endswith("-overlay.qcow2"):
+                 disk_image = "/" + e
+                 break
+ 
+@@ -87,6 +116,24 @@ class OPNsense_vm(vrnetlab.VM):
+         # rebooted once to apply it; we expect two login prompts.
+         self.configured = False
+ 
++        # persistent disk (homelab patch): bind-mount a host file on the
++        # overlay path. Empty file = fresh disk -> create the overlay in place
++        # and run the one-time bootstrap. Non-empty = already bootstrapped ->
++        # skip the bootstrap so it does not re-run its sed edits on the saved
++        # config (they would blank every <subnet>24</subnet>).
++        overlay = re.sub(r"(\.[^.]+$)", r"-overlay\1", disk_image)
++        if os.path.exists(overlay):
++            if os.path.getsize(overlay) == 0:
++                self.logger.info("empty persistent disk %s: creating overlay", overlay)
++                subprocess.run(
++                    ["qemu-img", "create", "-f", "qcow2", "-F", "qcow2",
++                     "-b", disk_image, overlay],
++                    check=True,
++                )
++            else:
++                self.logger.info("persistent disk %s found: skipping bootstrap", overlay)
++                self.configured = True
++
+     def gen_mgmt(self):
+         """Augment the parent to keep the mgmt interface on the first bus.
+ 
+@@ -277,4 +324,5 @@ if __name__ == "__main__":
+         args.nics,
+         args.connection_mode,
+     )
++    VR = vr
+     vr.start()

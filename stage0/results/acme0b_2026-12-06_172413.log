@@ -1,0 +1,23 @@
+# lab=acme0b  date=2026-12-06T17:24:13+01:00  host=nabil-Precision-7670  git=b6af8f2
+PASS  pc1 -> gateway ping (pass)
+PASS  pc1 -> srv1 ping (pass)
+PASS  pc1 -> srv1 HTTP (pass)
+PASS  srv1 -> pc1 ping (no policy) (block)
+---- 4 passed, 0 failed
+# evidence: routing table of each node
+## clab-acme0b-fw (FortiOS)
+fw # Codes: K - kernel, C - connected, S - static, R - RIP, B - BGP
+S*      0.0.0.0/0 [10/0] via 172.20.20.1, port1, [1/0]
+C       10.0.10.0/24 is directly connected, port2
+C       10.0.20.0/24 is directly connected, port3
+C       172.20.20.0/24 is directly connected, port1
+## clab-acme0b-srv1
+default via 172.20.20.1 dev eth0 
+10.0.10.0/24 via 10.0.20.1 dev eth1 
+10.0.20.0/24 dev eth1 scope link  src 10.0.20.10 
+172.20.20.0/24 dev eth0 scope link  src 172.20.20.4 
+## clab-acme0b-pc1
+default via 172.20.20.1 dev eth0 
+10.0.10.0/24 dev eth1 scope link  src 10.0.10.10 
+10.0.20.0/24 via 10.0.10.1 dev eth1 
+172.20.20.0/24 dev eth0 scope link  src 172.20.20.3 

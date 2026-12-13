@@ -1,0 +1,38 @@
+# Stage 0a - learn Containerlab with Linux only (no licence, ~50 MB of images)
+#
+#   pc1 (10.0.10.10) --eth1-- [eth1  fw  eth2] --eth1-- srv1 (10.0.20.10, web server)
+#         USERS zone            Linux router        SERVERS zone
+#
+# Run:   sudo containerlab deploy -t 0a-linux.clab.yml
+# Test:  ./test.sh acme0a
+# Stop:  sudo containerlab destroy -t 0a-linux.clab.yml
+name: acme0a
+
+topology:
+  nodes:
+    fw:
+      kind: linux
+      image: alpine:3.20
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+        - ip addr add 10.0.10.1/24 dev eth1
+        - ip addr add 10.0.20.1/24 dev eth2
+
+    pc1:
+      kind: linux
+      image: alpine:3.20
+      exec:
+        - ip addr add 10.0.10.10/24 dev eth1
+        # only the lab subnet goes through fw; eth0 stays the management link
+        - ip route add 10.0.20.0/24 via 10.0.10.1
+
+    srv1:
+      kind: linux
+      image: nginx:alpine
+      exec:
+        - ip addr add 10.0.20.10/24 dev eth1
+        - ip route add 10.0.10.0/24 via 10.0.20.1
+
+  links:
+    - endpoints: ["pc1:eth1", "fw:eth1"]
+    - endpoints: ["fw:eth2", "srv1:eth1"]

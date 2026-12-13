@@ -1,0 +1,12 @@
+graph "contlab.clab" {
+	fw--isp[ color=black ];
+	pc1--switch[ color=black ];
+	srv1--switch[ color=black ];
+	fw--switch[ color=black ];
+	fw [ color=red, fillcolor=red, label=fw, style=filled, xlabel=generic_vm ];
+	isp [ color=red, fillcolor=red, label=isp, style=filled, xlabel=linux ];
+	pc1 [ color=red, fillcolor=red, label=pc1, style=filled, xlabel=linux ];
+	srv1 [ color=red, fillcolor=red, label=srv1, style=filled, xlabel=linux ];
+	switch [ color=red, fillcolor=red, label=switch, style=filled, xlabel=arista_ceos ];
+
+}
