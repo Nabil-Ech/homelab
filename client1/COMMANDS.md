@@ -62,6 +62,10 @@ Commands: `containerlab deploy -t acme1.clab.yml`, `containerlab inspect -t …`
 
 Real vendor names you'll use in API calls: interfaces are `lan` (= management here), `wan`, `opt1`, `opt2`… (not your descriptions). Network keywords: `opt1` = OPT1's subnet, `opt1ip` = the firewall's address on OPT1.
 
+**GUI access from your laptop:**
+- Use **`https://172.20.20.2`** (or the `mgmt-ipv4` you pinned), not the name: `clab-<lab>-fw` also resolves to IPv6, and the GUI is only forwarded on IPv4.
+- Once per fresh disk, set *System → Settings → Administration → Alternate Hostnames* = `172.20.20.2 clab-acme-fw`. Otherwise OPNsense says "*The HTTP_REFERER … does not match*" / DNS rebind attack, because it only knows itself as 10.0.0.15 and you arrive through port forwarding. Without GUI access: `ssh root@172.20.20.2`, then add `<althostnames>172.20.20.2 clab-acme-fw</althostnames>` inside `<webgui>` in `/conf/config.xml` and run `configctl webgui restart`.
+
 ### 2.0 Keep the config across destroy/deploy (persistent disk)
 
 By default the VM disk lives inside the container, so `destroy` wipes your config. The fix is the same trick as the FortiGate: **bind-mount a disk file from the host** onto the path where vrnetlab keeps the VM's writable disk (`/OPNsense-26.1.6-overlay.qcow2`). Tested 2026-12-10.
