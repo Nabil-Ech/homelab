@@ -19,4 +19,4 @@ Background: `../docs/COMPANY_250.md`. Design choice: **the firewall (OPNsense) r
 | 9 | Logs + monitoring | syslog, SNMP, what to watch |
 | 10 | Audit: attack from GUEST/USERS, write the report | the client deliverable |
 
-Resources: OPNsense 2 GB + cEOS 1 GB per switch + small containers. Run `../stage0/lab.sh down` first.
+Resources: OPNsense 2 GB + cEOS 1 GB per switch + small containers.

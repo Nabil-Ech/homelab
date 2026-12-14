@@ -12,7 +12,6 @@ One fictional company network ("Acme"), built stage by stage. Full plan: `ROADMA
 | `client1/` | Client 1 (Acme, 250 people), built step by step |
 | `docs/CLIENTS.md` | Realistic client scenarios (office, multi-site, OT plant, utility) and the build plan |
 | `docs/TROUBLESHOOTING.md` | Diagnostic commands: is it running, how to get into each node, where traffic dies |
-| `stage0/` | Lab running: Containerlab with Linux (0a), then FortiGate (0b) |
 | `vrnetlab/` | Image builder for VM-based nodes (FortiGate, OPNsense). Cloned, not ours (gitignored) |
 
 Rules: every stage has a mission, a `test.sh` proof, and a NOTES.md (what / why / proof).

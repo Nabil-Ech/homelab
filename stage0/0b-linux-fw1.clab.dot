@@ -1,8 +1,0 @@
-graph "0b-linux-fw1.clab" {
-	pc1--fw[ color=black ];
-	fw--srv1[ color=black ];
-	fw [ color=red, fillcolor=red, label=fw, style=filled, xlabel=fortinet_fortigate ];
-	pc1 [ color=red, fillcolor=red, label=pc1, style=filled, xlabel=linux ];
-	srv1 [ color=red, fillcolor=red, label=srv1, style=filled, xlabel=linux ];
-
-}
