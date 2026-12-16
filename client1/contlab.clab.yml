@@ -1,35 +1,46 @@
 name: acme
 topology:
   nodes:
-    isp:
+    ISP:
       kind: linux
       image: nicolaka/netshoot
       exec:                       
         - ip addr add 203.0.0.1/24 dev eth1
         - sysctl -w net.ipv4.ip_forward=1
         - iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
-    fw:
+    FIREWALL:
       kind: generic_vm
+      mgmt-ipv4: 172.20.20.2
       image: vrnetlab/opnsense:26.1.6
       binds:
         - fw-disk/fw.qcow2:/OPNsense-26.1.6-overlay.qcow2
-    switch:
+    CORE.SWITCH:
       kind: arista_ceos
       image: ceos:4.37.0F
       startup-config: configs/switch.conf
       enforce-startup-config: true
-    pc1:
+    PC1:
       kind: linux
-      image: nicolaka/netshoot:latest
-    srv1:
+      image: acme/pc:latest
+    SRV.FILES:
       kind: linux
-      image: dockurr/samba:latest
+      image: acme/files:latest
+      binds:
+        - share:/shared
       exec:
         - ip addr add 10.0.200.10/24 dev eth1
         - ip r del default
         - ip route add default via 10.0.200.1
+    SRV.WEB:
+      kind: linux
+      image: acme/web:latest
+      exec:
+        - ip addr add 10.0.200.11/24 dev eth1
+        - ip r del default
+        - ip route add default via 10.0.200.1
   links:
-    - endpoints: ["pc1:eth1", "switch:eth2"]
-    - endpoints: ["srv1:eth1", "switch:eth18"]
-    - endpoints: ["fw:eth2", "switch:eth1"]
-    - endpoints: ["fw:eth1", "isp:eth1"]
+    - endpoints: ["PC1:eth1", "CORE.SWITCH:eth2"]
+    - endpoints: ["SRV.FILES:eth1", "CORE.SWITCH:eth18"]
+    - endpoints: ["SRV.WEB:eth1", "CORE.SWITCH:eth19"]
+    - endpoints: ["FIREWALL:eth2", "CORE.SWITCH:eth1"]
+    - endpoints: ["FIREWALL:eth1", "ISP:eth1"]

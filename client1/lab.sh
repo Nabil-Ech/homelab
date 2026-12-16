@@ -10,7 +10,9 @@ cd "$(dirname "$(readlink -f "$0")")"
 
 TOPO=${TOPO:-contlab.clab.yml}
 LAB=$(awk '/^name:/{print $2; exit}' "$TOPO")
-FW=clab-$LAB-fw
+FWNODE=$(awk '/^    [^ #][^:]*:[[:space:]]*$/{n=$1; sub(":","",n)} /image:[[:space:]]*vrnetlab\/opnsense/{print n; exit}' "$TOPO")
+[ -n "$FWNODE" ] || { echo "[lab] ERROR: no vrnetlab/opnsense node in $TOPO" >&2; exit 1; }
+FW=clab-$LAB-$FWNODE
 DISK=fw-disk/fw.qcow2
 CLEAN=fw-disk/.clean          # exists only after a clean power-off
 XML=configs/fw.xml

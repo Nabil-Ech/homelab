@@ -11,3 +11,4 @@ ROADMAP.md
 client1/share/*
 !client1/share/.keep
 stage0/
+.vscode/
