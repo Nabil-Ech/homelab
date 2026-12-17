@@ -1,17 +1,42 @@
 # Acme homelab
 
-One fictional company network ("Acme"), built stage by stage. Full plan: `ROADMAP.md` (Part A = shared core).
+A network security lab that runs on one laptop. It builds the network of a fictional 250-person company, "Acme", step by step: segmentation, firewall rules, and tests that prove what is allowed and what is blocked.
+
+**Tools:** Containerlab, OPNsense (firewall), Arista cEOS (switch), Docker containers for the PCs and servers.
+
+## Current state: step 1
+
+```
+internet (ISP) -- OPNsense firewall -- Arista switch -- VLAN 10  users   (PC1)
+                                                     -- VLAN 200 servers (files, web)
+```
+
+- The firewall routes between the VLANs and provides DHCP, DNS and NAT
+- Users reach only the file share, the intranet and the web
+- Servers cannot start connections to users
+- Everything else is blocked and logged
+
+Next: Finance, HR, IT and management zones. Full list of steps in [client1/README.md](client1/README.md).
+
+## Run it
+
+You need to supply the OPNsense and cEOS images yourself: they are not in this repo.
+
+```bash
+./images/build.sh      # build the PC, web and file server images
+cd client1
+./lab.sh up            # deploy
+./test.sh              # check every allowed and blocked flow
+./lab.sh down          # save the firewall config and stop
+```
+
+## Content
 
 | Path | Content |
 |---|---|
-| `ROADMAP.md` | 12-month plan: options, skills, stages, portfolio, checklist before quitting |
-| `CLAUDE.md` | Handover for Claude sessions |
-| `docs/STACK.md` | What each tool is (Docker, Containerlab, QEMU, KVM, vrnetlab, Compose) and why this stack |
-| `docs/FORTIGATE_PLAYGROUND.md` | 17 FortiGate exercises for the Stage 0b lab, with commands, tests and what to look for |
-| `docs/COMPANY_250.md` | How a 250-person company network is organised (zones, topology, services) |
-| `client1/` | Client 1 (Acme, 250 people), built step by step |
-| `docs/CLIENTS.md` | Realistic client scenarios (office, multi-site, OT plant, utility) and the build plan |
-| `docs/TROUBLESHOOTING.md` | Diagnostic commands: is it running, how to get into each node, where traffic dies |
-| `vrnetlab/` | Image builder for VM-based nodes (FortiGate, OPNsense). Cloned, not ours (gitignored) |
+| `client1/` | The lab: design, topology, configs, tests |
+| `images/` | Dockerfiles for the PC, web server and file server |
+| `patches/` | vrnetlab patch that keeps the OPNsense disk between deploys |
+| `docs/` | Notes on the tools, company networks and troubleshooting |
 
-Rules: every stage has a mission, a `test.sh` proof, and a NOTES.md (what / why / proof).
+Lab only: the passwords and keys in the configs are throwaway values.

@@ -7,38 +7,66 @@
   "networkNodeAnnotations": [],
   "nodeAnnotations": [
     {
-      "id": "isp",
+      "id": "ISP",
       "position": {
-        "x": 160,
+        "x": 120,
+        "y": 360
+      }
+    },
+    {
+      "id": "FIREWALL",
+      "position": {
+        "x": 280,
         "y": 340
       }
     },
     {
-      "id": "fw",
+      "id": "CORE.SWITCH",
       "position": {
-        "x": 320,
+        "x": 460,
         "y": 340
       }
     },
     {
-      "id": "switch",
+      "id": "PC.USER",
       "position": {
-        "x": 500,
-        "y": 340
-      }
-    },
-    {
-      "id": "pc1",
-      "position": {
-        "x": 640,
+        "x": 540,
         "y": 500
       }
     },
     {
-      "id": "srv1",
+      "id": "PC.FINANCE",
       "position": {
-        "x": 700,
-        "y": 240
+        "x": 560,
+        "y": 220
+      }
+    },
+    {
+      "id": "PC.HR",
+      "position": {
+        "x": 420,
+        "y": 500
+      }
+    },
+    {
+      "id": "PC.IT",
+      "position": {
+        "x": 440,
+        "y": 180
+      }
+    },
+    {
+      "id": "SRV.FILES",
+      "position": {
+        "x": 600,
+        "y": 420
+      }
+    },
+    {
+      "id": "SRV.WEB",
+      "position": {
+        "x": 620,
+        "y": 300
       }
     }
   ],

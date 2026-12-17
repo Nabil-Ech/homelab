@@ -88,7 +88,7 @@ Then list **3 flows that must be blocked** (they become the "block" checks in `t
 
 ## 4. Then
 
-Send me `DESIGN.md`. I review it like a client would. Then we build it together: you'll configure the switch (Cisco-like CLI) and OPNsense yourself, with me explaining each line.
+Review `DESIGN.md` the way a client would, then configure the switch (Cisco-like CLI) and OPNsense from it.
 
 ## Done when
 - [ ] `DESIGN.md` reviewed

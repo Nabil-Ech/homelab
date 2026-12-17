@@ -6,8 +6,6 @@ apikey*.txt
 client1/fw-disk/
 client1/configs/*.prev
 client1/configs/*.tmp
-CLAUDE.md
-ROADMAP.md
 client1/share/*
 !client1/share/.keep
 stage0/

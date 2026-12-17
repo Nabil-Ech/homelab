@@ -19,7 +19,16 @@ topology:
       image: ceos:4.37.0F
       startup-config: configs/switch.conf
       enforce-startup-config: true
-    PC1:
+    PC.USER:
+      kind: linux
+      image: acme/pc:latest
+    PC.FINANCE:
+      kind: linux
+      image: acme/pc:latest
+    PC.HR:
+      kind: linux
+      image: acme/pc:latest
+    PC.IT:
       kind: linux
       image: acme/pc:latest
     SRV.FILES:
@@ -39,7 +48,10 @@ topology:
         - ip r del default
         - ip route add default via 10.0.200.1
   links:
-    - endpoints: ["PC1:eth1", "CORE.SWITCH:eth2"]
+    - endpoints: ["PC.USER:eth1", "CORE.SWITCH:eth2"]
+    - endpoints: ["PC.FINANCE:eth1", "CORE.SWITCH:eth3"]
+    - endpoints: ["PC.HR:eth1", "CORE.SWITCH:eth4"]
+    - endpoints: ["PC.IT:eth1", "CORE.SWITCH:eth5"]
     - endpoints: ["SRV.FILES:eth1", "CORE.SWITCH:eth18"]
     - endpoints: ["SRV.WEB:eth1", "CORE.SWITCH:eth19"]
     - endpoints: ["FIREWALL:eth2", "CORE.SWITCH:eth1"]
