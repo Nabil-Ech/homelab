@@ -9,64 +9,85 @@
     {
       "id": "ISP",
       "position": {
-        "x": 120,
-        "y": 360
+        "x": -180,
+        "y": 320
       }
     },
     {
       "id": "FIREWALL",
       "position": {
-        "x": 280,
-        "y": 340
+        "x": 20,
+        "y": 320
       }
     },
     {
       "id": "CORE.SWITCH",
       "position": {
-        "x": 460,
-        "y": 340
+        "x": 240,
+        "y": 320
       }
     },
     {
       "id": "PC.USER",
       "position": {
-        "x": 540,
-        "y": 500
+        "x": 400,
+        "y": 660
       }
     },
     {
       "id": "PC.FINANCE",
       "position": {
-        "x": 560,
-        "y": 220
+        "x": 700,
+        "y": 300
       }
     },
     {
       "id": "PC.HR",
       "position": {
-        "x": 420,
-        "y": 500
+        "x": 240,
+        "y": 660
       }
     },
     {
       "id": "PC.IT",
       "position": {
-        "x": 440,
-        "y": 180
+        "x": 640,
+        "y": 120
       }
     },
     {
       "id": "SRV.FILES",
       "position": {
-        "x": 600,
-        "y": 420
+        "x": 560,
+        "y": 600
       }
     },
     {
       "id": "SRV.WEB",
       "position": {
-        "x": 620,
-        "y": 300
+        "x": 680,
+        "y": 480
+      }
+    },
+    {
+      "id": "PC.GUEST",
+      "position": {
+        "x": 520,
+        "y": 20
+      }
+    },
+    {
+      "id": "CAMERA",
+      "position": {
+        "x": 380,
+        "y": 0
+      }
+    },
+    {
+      "id": "PRINTER",
+      "position": {
+        "x": 240,
+        "y": -20
       }
     }
   ],

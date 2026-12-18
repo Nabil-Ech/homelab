@@ -1,4 +1,4 @@
-# Client 1 design (steps 1 and 2)
+# Client 1 design (steps 1 to 3)
 
 ## 1. IP plan
 Convention: third octet = VLAN ID, gateway = .1 (the firewall)
@@ -9,12 +9,16 @@ Convention: third octet = VLAN ID, gateway = .1 (the firewall)
 | FINANCE | 20   | 10.0.20.0/24  | 10.0.20.1       | .20 – .254  | none                       |
 | HR      | 30   | 10.0.30.0/24  | 10.0.30.1       | .20 – .254  | none                       |
 | IT      | 40   | 10.0.40.0/24  | 10.0.40.1       | .20 – .254  | none                       |
+| PRINTER | 50   | 10.0.50.0/24  | 10.0.50.1       | none        | printer .10                |
+| IOT     | 60   | 10.0.60.0/24  | 10.0.60.1       | none        | camera .10                 |
+| GUEST   | 70   | 10.0.70.0/24  | 10.0.70.1       | .20 – .254  | none                       |
 | MGMT    | 99   | 10.0.99.0/24  | 10.0.99.1       | none        | core switch .2             |
 | SERVERS | 200  | 10.0.200.0/24 | 10.0.200.1      | none        | srv-files .10, srv-web .11 |
 | WAN     | –    | 203.0.0.0/24  | 203.0.0.1 (ISP) | –           | fw 203.0.0.2               |
 
 - Why servers don't use DHCP: clients and firewall rules point to the server's IP, so it must never change.
 - A /24 holds 253 hosts. Enough for 250 people? ...
+- GUEST gets the public DNS server 1.1.1.1 by DHCP, so visitors never use the company DNS.
 - MGMT holds only the admin side of network equipment, no PCs. Admins work from the IT zone, through the firewall.
 
 ## 2. Flow matrix (everything not listed = denied + logged)
@@ -33,12 +37,22 @@ Convention: third octet = VLAN ID, gateway = .1 (the firewall)
 | 8 | IT      | srv-files, srv-web | TCP 22      | server administration |
 | 9 | IT      | fw 10.0.99.1       | TCP 443, 22 | firewall GUI and SSH  |
 | 10| IT      | switch 10.0.99.2   | TCP 22      | switch administration |
+| 11| Staff   | printer            | TCP 9100    | printing              |
+| 12| IT      | printer, camera    | TCP 80      | device admin pages    |
+| 13| IOT     | fw (own gateway)   | UDP/TCP 53  | DNS                   |
+| 14| IOT     | Internet           | TCP 443     | camera cloud service  |
+| 15| GUEST   | 1.1.1.1            | UDP/TCP 53  | public DNS            |
+| 16| GUEST   | Internet           | TCP 80, 443 | web browsing          |
 
 Must be blocked (tested):
 - USERS, FINANCE, HR → servers SSH 22 (only IT administers them)
 - USERS, FINANCE, HR → fw GUI 443 / SSH 22, and anything in MGMT
 - Any staff zone → another staff zone (e.g. USERS → FINANCE, HR → FINANCE)
 - SERVERS → any internal zone (a hacked server can't spread)
+- USERS, FINANCE, HR → printer and camera admin pages
+- PRINTER → anything (it only receives print jobs)
+- IOT → any internal zone (a hacked camera can't spread)
+- GUEST → any internal zone, the printer and the firewall itself
 - MGMT → anything (network equipment doesn't start connections)
 
 Known limit: FINANCE and HR use the same file server on the same port, so the firewall cannot separate their folders. That needs user accounts and permissions (step 5).
@@ -47,10 +61,13 @@ Known limit: FINANCE and HR use the same file server on the same port, so the fi
 
 | Port | Mode   | VLAN                 | Connected to |
 |------|--------|----------------------|--------------|
-| Et1  | trunk  | 10,20,30,40,99,200   | firewall     |
+| Et1  | trunk  | 10,20,30,40,50,60,70,99,200 | firewall |
 | Et2  | access | 10                   | PC.USER      |
 | Et3  | access | 20                   | PC.FINANCE   |
 | Et4  | access | 30                   | PC.HR        |
 | Et5  | access | 40                   | PC.IT        |
+| Et6  | access | 50                   | PRINTER      |
+| Et7  | access | 60                   | CAMERA       |
+| Et8  | access | 70                   | PC.GUEST     |
 | Et18 | access | 200                  | SRV.FILES    |
 | Et19 | access | 200                  | SRV.WEB      |

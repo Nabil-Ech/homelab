@@ -47,11 +47,31 @@ topology:
         - ip addr add 10.0.200.11/24 dev eth1
         - ip r del default
         - ip route add default via 10.0.200.1
+    PRINTER:
+      kind: linux
+      image: acme/printer:latest
+      exec:
+        - ip addr add 10.0.50.10/24 dev eth1
+        - ip r del default
+        - ip route add default via 10.0.50.1
+    CAMERA:
+      kind: linux
+      image: acme/camera:latest
+      exec:
+        - ip addr add 10.0.60.10/24 dev eth1
+        - ip r del default
+        - ip route add default via 10.0.60.1
+    PC.GUEST:
+      kind: linux
+      image: acme/pc:latest
   links:
     - endpoints: ["PC.USER:eth1", "CORE.SWITCH:eth2"]
     - endpoints: ["PC.FINANCE:eth1", "CORE.SWITCH:eth3"]
     - endpoints: ["PC.HR:eth1", "CORE.SWITCH:eth4"]
     - endpoints: ["PC.IT:eth1", "CORE.SWITCH:eth5"]
+    - endpoints: ["PRINTER:eth1", "CORE.SWITCH:eth6"]
+    - endpoints: ["CAMERA:eth1", "CORE.SWITCH:eth7"]
+    - endpoints: ["PC.GUEST:eth1", "CORE.SWITCH:eth8"]
     - endpoints: ["SRV.FILES:eth1", "CORE.SWITCH:eth18"]
     - endpoints: ["SRV.WEB:eth1", "CORE.SWITCH:eth19"]
     - endpoints: ["FIREWALL:eth2", "CORE.SWITCH:eth1"]
