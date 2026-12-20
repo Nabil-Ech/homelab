@@ -210,6 +210,15 @@
       <ipaddr>10.0.70.1</ipaddr>
       <subnet>24</subnet>
     </opt10>
+    <opt11>
+      <if>vlan010</if>
+      <descr>DMZ</descr>
+      <enable>1</enable>
+      <lock>1</lock>
+      <spoofmac/>
+      <ipaddr>10.0.100.1</ipaddr>
+      <subnet>24</subnet>
+    </opt11>
   </interfaces>
   <dnsmasq version="1.0.9" persisted_at="1797593455.96" description="Dnsmasq DNS and DHCP">
     <enable>1</enable>
@@ -405,8 +414,194 @@
     <outbound>
       <mode>automatic</mode>
     </outbound>
+    <rule uuid="5c07eda3-fad3-4a1e-b745-03364c783d80">
+      <sequence>200</sequence>
+      <disabled>0</disabled>
+      <nordr>0</nordr>
+      <interface>wan</interface>
+      <ipprotocol>inet</ipprotocol>
+      <protocol>tcp</protocol>
+      <source>
+        <network/>
+        <port/>
+        <not>0</not>
+      </source>
+      <destination>
+        <network>wanip</network>
+        <port>http</port>
+        <not>0</not>
+      </destination>
+      <target>10.0.100.20/32</target>
+      <local-port>http</local-port>
+      <poolopts/>
+      <log>0</log>
+      <category/>
+      <descr/>
+      <tag/>
+      <tagged/>
+      <nosync>0</nosync>
+      <natreflection/>
+      <pass/>
+      <associated-rule-id/>
+      <created>
+        <username>root</username>
+        <time>1797676361.33</time>
+        <description>/api/api.php made changes</description>
+      </created>
+      <updated>
+        <username>root</username>
+        <time>1797765595.58</time>
+        <description>/api/api.php made changes</description>
+      </updated>
+    </rule>
+    <rule uuid="577bb41e-3c93-40fc-b0f2-28ec40cc9941">
+      <sequence>200</sequence>
+      <disabled>0</disabled>
+      <nordr>0</nordr>
+      <interface>wan</interface>
+      <ipprotocol>inet</ipprotocol>
+      <protocol>tcp</protocol>
+      <source>
+        <network/>
+        <port/>
+        <not>0</not>
+      </source>
+      <destination>
+        <network>wanip</network>
+        <port>https</port>
+        <not>0</not>
+      </destination>
+      <target>10.0.100.20/32</target>
+      <local-port>https</local-port>
+      <poolopts/>
+      <log>0</log>
+      <category/>
+      <descr/>
+      <tag/>
+      <tagged/>
+      <nosync>0</nosync>
+      <natreflection/>
+      <pass/>
+      <associated-rule-id/>
+      <created>
+        <username>root</username>
+        <time>1797765609.57</time>
+        <description>/api/api.php made changes</description>
+      </created>
+      <updated>
+        <username>root</username>
+        <time>1797765609.57</time>
+        <description>/api/api.php made changes</description>
+      </updated>
+    </rule>
   </nat>
   <filter>
+    <rule uuid="b8664d7a-e19d-44d7-a52e-ecdb9c644d71">
+      <type>pass</type>
+      <interface>opt4,opt10,opt5,opt6,opt2</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <direction>in</direction>
+      <floating>yes</floating>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <address>opt4,opt10,opt5,opt6,opt2</address>
+      </source>
+      <destination>
+        <address>10.0.100.20/32</address>
+        <port>80</port>
+      </destination>
+      <updated>
+        <username>root@172.20.20.1</username>
+        <time>1797765884.69</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </updated>
+      <created>
+        <username>root@172.20.20.1</username>
+        <time>1797765884.69</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </created>
+    </rule>
+    <rule uuid="f1757f63-b04c-44ee-b09c-2ebf3ea17a6f">
+      <type>pass</type>
+      <interface>opt4,opt10,opt5,opt6,opt2</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <direction>in</direction>
+      <floating>yes</floating>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <address>opt4,opt10,opt5,opt6,opt2</address>
+      </source>
+      <destination>
+        <address>10.0.100.20/32</address>
+        <port>443</port>
+      </destination>
+      <updated>
+        <username>root@172.20.20.1</username>
+        <time>1797765903.23</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </updated>
+      <created>
+        <username>root@172.20.20.1</username>
+        <time>1797765903.23</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </created>
+    </rule>
+    <rule uuid="a6e7aec3-012d-4b66-98b8-73276cc15c43">
+      <type>pass</type>
+      <interface>wan</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <any>1</any>
+      </source>
+      <destination>
+        <address>10.0.100.20/32</address>
+        <port>80</port>
+      </destination>
+      <updated>
+        <username>root@172.20.20.1</username>
+        <time>1797765668.08</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </updated>
+      <created>
+        <username>root@172.20.20.1</username>
+        <time>1797676558.04</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </created>
+    </rule>
+    <rule uuid="627bc545-9a4d-4298-a9b1-b47a11bfdccd">
+      <type>pass</type>
+      <interface>wan</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <any>1</any>
+      </source>
+      <destination>
+        <address>10.0.100.20/32</address>
+        <port>443</port>
+      </destination>
+      <updated>
+        <username>root@172.20.20.1</username>
+        <time>1797765719.99</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </updated>
+      <created>
+        <username>root@172.20.20.1</username>
+        <time>1797765719.99</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </created>
+    </rule>
     <rule uuid="6c964556-dfe1-4959-bf73-420ad046d732">
       <type>pass</type>
       <ipprotocol>inet</ipprotocol>
@@ -1167,6 +1362,58 @@
         <description>/firewall_rules_edit.php made changes</description>
       </created>
     </rule>
+    <rule uuid="88ab01b1-5921-4689-a3ba-58bf0029c0a6">
+      <type>pass</type>
+      <interface>opt6</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <network>opt6</network>
+      </source>
+      <destination>
+        <address>10.0.100.10/32</address>
+        <port>22</port>
+      </destination>
+      <updated>
+        <username>root@172.20.20.1</username>
+        <time>1797676141.77</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </updated>
+      <created>
+        <username>root@172.20.20.1</username>
+        <time>1797676141.77</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </created>
+    </rule>
+    <rule uuid="c0a8f05a-d1d4-4876-b383-3ebb8da5de1d">
+      <type>pass</type>
+      <interface>opt6</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <network>opt6</network>
+      </source>
+      <destination>
+        <address>10.0.100.20/32</address>
+        <port>22</port>
+      </destination>
+      <updated>
+        <username>root@172.20.20.1</username>
+        <time>1797765936.31</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </updated>
+      <created>
+        <username>root@172.20.20.1</username>
+        <time>1797765936.31</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </created>
+    </rule>
     <rule uuid="96f43f23-5183-4ab4-9377-1588584c94a6">
       <type>pass</type>
       <interface>opt9</interface>
@@ -1300,6 +1547,86 @@
         <description>/firewall_rules_edit.php made changes</description>
       </created>
     </rule>
+    <rule uuid="618b851e-8f40-48c9-a590-9f95d40aaf30">
+      <type>pass</type>
+      <interface>opt11</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>tcp/udp</protocol>
+      <source>
+        <network>opt11</network>
+      </source>
+      <destination>
+        <network>opt11ip</network>
+        <port>53</port>
+      </destination>
+      <updated>
+        <username>root@172.20.20.1</username>
+        <time>1797766023.95</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </updated>
+      <created>
+        <username>root@172.20.20.1</username>
+        <time>1797675706.64</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </created>
+    </rule>
+    <rule uuid="62ed812f-54af-4923-bbd8-3f0c44558b1d">
+      <type>pass</type>
+      <interface>opt11</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <network>opt11</network>
+      </source>
+      <destination>
+        <address>Private_Networks</address>
+        <not>1</not>
+        <port>80</port>
+      </destination>
+      <updated>
+        <username>root@172.20.20.1</username>
+        <time>1797766034.60</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </updated>
+      <created>
+        <username>root@172.20.20.1</username>
+        <time>1797675764.57</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </created>
+    </rule>
+    <rule uuid="34e16d7e-4546-48c8-bce7-0937b05c571d">
+      <type>pass</type>
+      <interface>opt11</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <network>opt11</network>
+      </source>
+      <destination>
+        <address>Private_Networks</address>
+        <not>1</not>
+        <port>443</port>
+      </destination>
+      <updated>
+        <username>root@172.20.20.1</username>
+        <time>1797766046.19</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </updated>
+      <created>
+        <username>root@172.20.20.1</username>
+        <time>1797675774.78</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </created>
+    </rule>
   </filter>
   <ntpd>
     <prefer>0.opnsense.pool.ntp.org</prefer>
@@ -1307,8 +1634,8 @@
   </ntpd>
   <revision>
     <username>root@172.20.20.1</username>
-    <description>/firewall_rules.php made changes</description>
-    <time>1797593526.08</time>
+    <description>/api/unbound/settings/add_host_override/ made changes</description>
+    <time>1797766274.50</time>
   </revision>
   <OPNsense>
     <Netflow version="1.0.1" persisted_at="1797078313.27" description="NetFlow configuration">
@@ -1328,7 +1655,7 @@
       <Lvtemplate version="0.0.1" persisted_at="1797078313.29" description="Firewall Live View filter templates">
         <templates/>
       </Lvtemplate>
-      <Alias version="1.0.1" persisted_at="1797367649.95" description="Firewall aliases">
+      <Alias version="1.0.1" persisted_at="1797675946.54" description="Firewall aliases">
         <geoip>
           <url/>
         </geoip>
@@ -1343,7 +1670,8 @@
             <counters>0</counters>
             <updatefreq/>
             <content>10.0.0.0/8
-172.16.0.0/12</content>
+172.16.0.0/12
+__wan_network</content>
             <password/>
             <username/>
             <authtype/>
@@ -1883,7 +2211,7 @@
       <queues/>
       <rules/>
     </TrafficShaper>
-    <unboundplus version="1.0.15" persisted_at="1797159749.57" description="Unbound configuration">
+    <unboundplus version="1.0.15" persisted_at="1797766274.50" description="Unbound configuration">
       <general>
         <enabled>1</enabled>
         <port>53</port>
@@ -1966,7 +2294,21 @@
           <description>Forward default domain to Dnsmasq DHCP</description>
         </dot>
       </dots>
-      <hosts/>
+      <hosts>
+        <host uuid="91c318a1-35a4-404c-a5d8-8d0dae8bffed">
+          <enabled>1</enabled>
+          <hostname>www</hostname>
+          <domain>acme.lab</domain>
+          <rr>A</rr>
+          <mxprio/>
+          <mx/>
+          <ttl/>
+          <server>10.0.100.20</server>
+          <txtdata/>
+          <addptr>1</addptr>
+          <description>proxy</description>
+        </host>
+      </hosts>
       <aliases/>
     </unboundplus>
     <cron version="1.0.4" persisted_at="1797078314.74" description="Cron settings">
@@ -1976,7 +2318,7 @@
   <bridges version="1.0.0" persisted_at="1797078314.19" description="Bridge devices">
     <bridged/>
   </bridges>
-  <vlans version="1.0.0" persisted_at="1797590438.27" description="VLAN configuration">
+  <vlans version="1.0.0" persisted_at="1797675033.16" description="VLAN configuration">
     <vlan uuid="236c6cf9-2bec-44a2-b37d-9ced7e10d4f4">
       <if>vtnet2</if>
       <tag>10</tag>
@@ -2048,6 +2390,14 @@
       <proto/>
       <descr>GUEST</descr>
       <vlanif>vlan09</vlanif>
+    </vlan>
+    <vlan uuid="b0954a30-41ad-449b-b037-c5ed3e4bf4a0">
+      <if>vtnet2</if>
+      <tag>100</tag>
+      <pcp>0</pcp>
+      <proto/>
+      <descr>DMZ</descr>
+      <vlanif>vlan010</vlanif>
     </vlan>
   </vlans>
   <virtualip version="1.0.1" persisted_at="1797078314.24" description="Virtual IP configuration"/>

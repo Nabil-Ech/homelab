@@ -3,7 +3,8 @@
 cd "$(dirname "$0")"
 LAB=$(awk '/^name:/{print $2; exit}' contlab.clab.yml)
 FILES=10.0.200.10 WEB=10.0.200.11 FW_MGMT=10.0.99.1 SWITCH=10.0.99.2 FW_WAN=203.0.0.2
-PRINTER=10.0.50.10 CAMERA=10.0.60.10
+PRINTER=10.0.50.10 CAMERA=10.0.60.10 PUBLIC=10.0.100.10 PROXY=10.0.100.20
+SITE="curl -sfk -m5 --resolve www.acme.lab:443:"   # open https://www.acme.lab at a given IP
 STAFF="USER FINANCE HR IT"
 fail=0
 
@@ -21,7 +22,7 @@ for z in $STAFF GUEST; do
     [ -n "${IP[$z]}" ] || { echo "ERROR: PC.$z has no DHCP address (./lab.sh up?)"; exit 2; }
     GW[$z]=${IP[$z]%.*}.1
 done
-for n in SRV.FILES SRV.WEB ISP PRINTER CAMERA; do on "$n" true || { echo "ERROR: $n is not running"; exit 2; }; done
+for n in SRV.FILES SRV.WEB ISP PRINTER CAMERA SRV.WEB.PUBLIC SRV.PROXY; do on "$n" true || { echo "ERROR: $n is not running"; exit 2; }; done
 
 echo "-- every staff zone"
 for z in $STAFF; do
@@ -68,7 +69,7 @@ allow "   (github SSH answers the ISP)"  ISP nc -z -w3 "$GIT" 22
 block "USER -> internet SSH"             PC.USER nc -z -w3 "$GIT" 22
 allow "   (1.1.1.1 DNS answers the ISP)" ISP nc -z -w3 1.1.1.1 53
 block "USER -> other DNS server"         PC.USER nc -z -w3 1.1.1.1 53
-block "internet -> firewall GUI"         ISP nc -z -w3 203.0.0.2 443
+allow "internet -> WAN 443 is the website" ISP sh -c "curl -skv -m5 https://$FW_WAN 2>&1 | grep -q 'subject: CN=www.acme.lab'"
 
 echo "-- printer, camera and guest: allowed"
 for z in $STAFF; do
@@ -104,10 +105,53 @@ block "GUEST -> camera admin page"       PC.GUEST nc -z -w3 $CAMERA 80
 block "GUEST -> firewall GUI (own gw)"   PC.GUEST nc -z -w3 ${GW[GUEST]} 443
 block "GUEST -> firewall DNS"            PC.GUEST nc -z -w3 ${GW[GUEST]} 53
 
-echo "-- known open findings (FINDINGS.md), not counted as failures"
-for n in PC.USER PC.FINANCE PC.HR PC.IT PC.GUEST CAMERA; do
-    if on $n nc -z -w3 $FW_WAN 443; then echo "OPEN  #1 $n -> firewall GUI (WAN address)"
-    else pass "#1 $n -> firewall GUI (WAN address) is blocked"; fi
+echo "-- DMZ: allowed"
+allow "INTERNET -> website HTTPS"        ISP ${SITE}$FW_WAN https://www.acme.lab
+allow "INTERNET -> HTTP redirects to HTTPS" ISP sh -c "curl -sI -m5 http://$FW_WAN | grep -qi '^location: https://'"
+for z in $STAFF GUEST; do
+    allow "$z -> website HTTPS"          PC.$z ${SITE}$PROXY https://www.acme.lab
+    allow "$z -> website HTTP (redirect)" PC.$z nc -z -w3 $PROXY 80
+done
+for z in $STAFF; do
+    allow "$z -> website by name (DNS)"  PC.$z curl -sfk -m5 https://www.acme.lab
+done
+allow "PROXY -> public web HTTP"         SRV.PROXY nc -z -w3 $PUBLIC 80
+allow "IT -> proxy SSH"                  PC.IT nc -z -w3 $PROXY 22
+allow "IT -> public web SSH"             PC.IT nc -z -w3 $PUBLIC 22
+for n in SRV.PROXY SRV.WEB.PUBLIC; do
+    allow "$n -> firewall DNS"           $n nslookup google.com 10.0.100.1
+    allow "$n -> internet HTTP"          $n nc -z -w3 1.1.1.1 80
+    allow "$n -> internet HTTPS"         $n nc -z -w3 1.1.1.1 443
+done
+
+echo "-- DMZ: blocked"
+block "INTERNET -> DMZ SSH"              ISP nc -z -w3 $FW_WAN 22
+for z in $STAFF GUEST; do
+    block "$z -> public web HTTP (must use the proxy)" PC.$z nc -z -w3 $PUBLIC 80
+done
+for z in USER FINANCE HR GUEST; do
+    block "$z -> proxy SSH"              PC.$z nc -z -w3 $PROXY 22
+    block "$z -> public web SSH"         PC.$z nc -z -w3 $PUBLIC 22
+done
+for n in SRV.PROXY SRV.WEB.PUBLIC; do
+    block "$n -> srv-files SMB"          $n nc -z -w3 $FILES 445
+    block "$n -> srv-web HTTP"           $n nc -z -w3 $WEB 80
+    block "$n -> printer 9100"           $n nc -z -w3 $PRINTER 9100
+    block "$n -> camera admin page"      $n nc -z -w3 $CAMERA 80
+    block "$n -> USER PC"                $n ping -c1 -W2 ${IP[USER]}
+    block "$n -> switch SSH"             $n nc -z -w3 $SWITCH 22
+    block "$n -> firewall GUI (MGMT)"    $n nc -z -w3 $FW_MGMT 443
+    block "$n -> firewall GUI (own gw)"  $n nc -z -w3 10.0.100.1 443
+done
+
+echo "-- fixed-IP machines resolve names with their own DNS setting"
+for n in SRV.FILES SRV.WEB SRV.WEB.PUBLIC SRV.PROXY CAMERA; do
+    allow "$n resolves google.com"       $n nslookup google.com
+done
+
+echo "-- blocked: firewall GUI through its WAN address (finding #1)"
+for n in PC.USER PC.FINANCE PC.HR PC.IT PC.GUEST CAMERA SRV.WEB.PUBLIC SRV.PROXY; do
+    block "$n -> firewall GUI (WAN address)" $n nc -z -w3 $FW_WAN 443
 done
 
 echo

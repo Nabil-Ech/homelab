@@ -1,4 +1,4 @@
-# Client 1 design (steps 1 to 3)
+# Client 1 design (steps 1 to 4)
 
 ## 1. IP plan
 Convention: third octet = VLAN ID, gateway = .1 (the firewall)
@@ -13,6 +13,7 @@ Convention: third octet = VLAN ID, gateway = .1 (the firewall)
 | IOT     | 60   | 10.0.60.0/24  | 10.0.60.1       | none        | camera .10                 |
 | GUEST   | 70   | 10.0.70.0/24  | 10.0.70.1       | .20 – .254  | none                       |
 | MGMT    | 99   | 10.0.99.0/24  | 10.0.99.1       | none        | core switch .2             |
+| DMZ     | 100  | 10.0.100.0/24 | 10.0.100.1      | none        | srv-web-public .10, proxy .20 |
 | SERVERS | 200  | 10.0.200.0/24 | 10.0.200.1      | none        | srv-files .10, srv-web .11 |
 | WAN     | –    | 203.0.0.0/24  | 203.0.0.1 (ISP) | –           | fw 203.0.0.2               |
 
@@ -20,6 +21,10 @@ Convention: third octet = VLAN ID, gateway = .1 (the firewall)
 - A /24 holds 253 hosts. Enough for 250 people? ...
 - GUEST gets the public DNS server 1.1.1.1 by DHCP, so visitors never use the company DNS.
 - MGMT holds only the admin side of network equipment, no PCs. Admins work from the IT zone, through the firewall.
+
+- DMZ holds the servers that strangers on the internet can reach. It can't start connections to the inside.
+- Fixed-IP machines get their DNS server from the `dns:` block in the YAML (their own gateway). The printer has none, it doesn't need DNS.
+- `www.acme.lab` is a host override in Unbound, pointing to the proxy. Guests use a public DNS server, so they don't get this name.
 
 ## 2. Flow matrix (everything not listed = denied + logged)
 
@@ -43,6 +48,13 @@ Convention: third octet = VLAN ID, gateway = .1 (the firewall)
 | 14| IOT     | Internet           | TCP 443     | camera cloud service  |
 | 15| GUEST   | 1.1.1.1            | UDP/TCP 53  | public DNS            |
 | 16| GUEST   | Internet           | TCP 80, 443 | web browsing          |
+| 17| Internet| proxy (port forward from 203.0.0.2) | TCP 80, 443 | public website |
+| 18| Staff, GUEST | proxy         | TCP 80, 443 | public website        |
+| 19| IT      | proxy, srv-web-public | TCP 22   | server administration |
+| 20| DMZ     | fw (own gateway)   | UDP/TCP 53  | DNS                   |
+| 21| DMZ     | Internet           | TCP 80, 443 | security updates      |
+
+Public website path: visitor → firewall (port forward) → proxy (HTTPS ends here, port 80 only redirects) → srv-web-public (HTTP, same VLAN, so the firewall doesn't see this part).
 
 Must be blocked (tested):
 - USERS, FINANCE, HR → servers SSH 22 (only IT administers them)
@@ -53,6 +65,9 @@ Must be blocked (tested):
 - PRINTER → anything (it only receives print jobs)
 - IOT → any internal zone (a hacked camera can't spread)
 - GUEST → any internal zone, the printer and the firewall itself
+- DMZ → any internal zone and the firewall GUI (a hacked web server can't spread)
+- Internet → DMZ on any other port, for example SSH
+- Staff, GUEST → srv-web-public directly (they must use the proxy)
 - MGMT → anything (network equipment doesn't start connections)
 
 Known limit: FINANCE and HR use the same file server on the same port, so the firewall cannot separate their folders. That needs user accounts and permissions (step 5).
@@ -61,7 +76,7 @@ Known limit: FINANCE and HR use the same file server on the same port, so the fi
 
 | Port | Mode   | VLAN                 | Connected to |
 |------|--------|----------------------|--------------|
-| Et1  | trunk  | 10,20,30,40,50,60,70,99,200 | firewall |
+| Et1  | trunk  | 10,20,30,40,50,60,70,99,100,200 | firewall |
 | Et2  | access | 10                   | PC.USER      |
 | Et3  | access | 20                   | PC.FINANCE   |
 | Et4  | access | 30                   | PC.HR        |
@@ -69,5 +84,7 @@ Known limit: FINANCE and HR use the same file server on the same port, so the fi
 | Et6  | access | 50                   | PRINTER      |
 | Et7  | access | 60                   | CAMERA       |
 | Et8  | access | 70                   | PC.GUEST     |
+| Et15 | access | 100                  | SRV.WEB.PUBLIC |
+| Et16 | access | 100                  | SRV.PROXY    |
 | Et18 | access | 200                  | SRV.FILES    |
 | Et19 | access | 200                  | SRV.WEB      |
