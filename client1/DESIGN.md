@@ -1,4 +1,4 @@
-# Client 1 design (steps 1 to 4)
+# Client 1 design (steps 1 to 5)
 
 ## 1. IP plan
 Convention: third octet = VLAN ID, gateway = .1 (the firewall)
@@ -14,7 +14,7 @@ Convention: third octet = VLAN ID, gateway = .1 (the firewall)
 | GUEST   | 70   | 10.0.70.0/24  | 10.0.70.1       | .20 – .254  | none                       |
 | MGMT    | 99   | 10.0.99.0/24  | 10.0.99.1       | none        | core switch .2             |
 | DMZ     | 100  | 10.0.100.0/24 | 10.0.100.1      | none        | srv-web-public .10, proxy .20 |
-| SERVERS | 200  | 10.0.200.0/24 | 10.0.200.1      | none        | srv-files .10, srv-web .11 |
+| SERVERS | 200  | 10.0.200.0/24 | 10.0.200.1      | none        | srv-files .10, srv-web .11, dc .12 |
 | WAN     | –    | 203.0.0.0/24  | 203.0.0.1 (ISP) | –           | fw 203.0.0.2               |
 
 - Why servers don't use DHCP: clients and firewall rules point to the server's IP, so it must never change.
@@ -25,6 +25,10 @@ Convention: third octet = VLAN ID, gateway = .1 (the firewall)
 - DMZ holds the servers that strangers on the internet can reach. It can't start connections to the inside.
 - Fixed-IP machines get their DNS server from the `dns:` block in the YAML (their own gateway). The printer has none, it doesn't need DNS.
 - `www.acme.lab` is a host override in Unbound, pointing to the proxy. Guests use a public DNS server, so they don't get this name.
+
+- AD domain `ad.acme.lab` (short name ACME) on SRV.DC. Users and groups come from `configs/ad-users.txt` and are rebuilt at every deploy.
+- The firewall's DNS (Unbound) forwards `ad.acme.lab` to the DC, so staff PCs find the DC and the file server by name. SRV.FILES uses the DC as its DNS directly.
+- File shares on SRV.FILES: `Shared` (every employee), `HR` (group HR only), `FINANCE` (group FINANCE only). Logins are checked by AD (Kerberos).
 
 ## 2. Flow matrix (everything not listed = denied + logged)
 
@@ -53,6 +57,7 @@ Convention: third octet = VLAN ID, gateway = .1 (the firewall)
 | 19| IT      | proxy, srv-web-public | TCP 22   | server administration |
 | 20| DMZ     | fw (own gateway)   | UDP/TCP 53  | DNS                   |
 | 21| DMZ     | Internet           | TCP 80, 443 | security updates      |
+| 22| Staff   | dc                 | TCP/UDP 88  | Kerberos login        |
 
 Public website path: visitor → firewall (port forward) → proxy (HTTPS ends here, port 80 only redirects) → srv-web-public (HTTP, same VLAN, so the firewall doesn't see this part).
 
@@ -68,6 +73,8 @@ Must be blocked (tested):
 - DMZ → any internal zone and the firewall GUI (a hacked web server can't spread)
 - Internet → DMZ on any other port, for example SSH
 - Staff, GUEST → srv-web-public directly (they must use the proxy)
+- Staff → dc on anything but Kerberos (LDAP, SSH, ...); GUEST and DMZ → dc entirely
+- An employee → another department's share (enforced by the file server, not the firewall)
 - MGMT → anything (network equipment doesn't start connections)
 
 Known limit: FINANCE and HR use the same file server on the same port, so the firewall cannot separate their folders. That needs user accounts and permissions (step 5).
@@ -86,5 +93,6 @@ Known limit: FINANCE and HR use the same file server on the same port, so the fi
 | Et8  | access | 70                   | PC.GUEST     |
 | Et15 | access | 100                  | SRV.WEB.PUBLIC |
 | Et16 | access | 100                  | SRV.PROXY    |
+| Et17 | access | 200                  | SRV.DC       |
 | Et18 | access | 200                  | SRV.FILES    |
 | Et19 | access | 200                  | SRV.WEB      |

@@ -33,12 +33,12 @@ topology:
       image: acme/pc:latest
     SRV.FILES:
       kind: linux
-      image: acme/files:latest
+      image: acme/files-ad:latest
       dns:
         servers:
-          - 10.0.200.1
+          - 10.0.200.12
       binds:
-        - share:/shared
+        - share:/srv/shares
       exec:
         - ip addr add 10.0.200.10/24 dev eth1
         - ip r del default
@@ -95,6 +95,17 @@ topology:
         - ip addr add 10.0.100.20/24 dev eth1
         - ip r del default
         - ip route add default via 10.0.100.1
+    SRV.DC:
+      kind: linux
+      image: acme/dc:latest
+      env:
+        FORWARDER: 10.0.200.1
+      binds:
+        - configs/ad-users.txt:/config/ad-users.txt:ro
+      exec:
+        - ip addr add 10.0.200.12/24 dev eth1
+        - ip r del default
+        - ip route add default via 10.0.200.1
   links:
     - endpoints: ["PC.USER:eth1", "CORE.SWITCH:eth2"]
     - endpoints: ["PC.FINANCE:eth1", "CORE.SWITCH:eth3"]
@@ -105,6 +116,7 @@ topology:
     - endpoints: ["PC.GUEST:eth1", "CORE.SWITCH:eth8"]
     - endpoints: ["SRV.WEB.PUBLIC:eth1", "CORE.SWITCH:eth15"]
     - endpoints: ["SRV.PROXY:eth1", "CORE.SWITCH:eth16"]
+    - endpoints: ["SRV.DC:eth1", "CORE.SWITCH:eth17"]
     - endpoints: ["SRV.FILES:eth1", "CORE.SWITCH:eth18"]
     - endpoints: ["SRV.WEB:eth1", "CORE.SWITCH:eth19"]
     - endpoints: ["FIREWALL:eth2", "CORE.SWITCH:eth1"]

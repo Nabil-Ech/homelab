@@ -3,7 +3,7 @@
 cd "$(dirname "$0")"
 LAB=$(awk '/^name:/{print $2; exit}' contlab.clab.yml)
 FILES=10.0.200.10 WEB=10.0.200.11 FW_MGMT=10.0.99.1 SWITCH=10.0.99.2 FW_WAN=203.0.0.2
-PRINTER=10.0.50.10 CAMERA=10.0.60.10 PUBLIC=10.0.100.10 PROXY=10.0.100.20
+PRINTER=10.0.50.10 CAMERA=10.0.60.10 PUBLIC=10.0.100.10 PROXY=10.0.100.20 DC=10.0.200.12
 SITE="curl -sfk -m5 --resolve www.acme.lab:443:"   # open https://www.acme.lab at a given IP
 STAFF="USER FINANCE HR IT"
 fail=0
@@ -22,13 +22,13 @@ for z in $STAFF GUEST; do
     [ -n "${IP[$z]}" ] || { echo "ERROR: PC.$z has no DHCP address (./lab.sh up?)"; exit 2; }
     GW[$z]=${IP[$z]%.*}.1
 done
-for n in SRV.FILES SRV.WEB ISP PRINTER CAMERA SRV.WEB.PUBLIC SRV.PROXY; do on "$n" true || { echo "ERROR: $n is not running"; exit 2; }; done
+for n in SRV.FILES SRV.WEB ISP PRINTER CAMERA SRV.WEB.PUBLIC SRV.PROXY SRV.DC; do on "$n" true || { echo "ERROR: $n is not running"; exit 2; }; done
 
 echo "-- every staff zone"
 for z in $STAFF; do
     pass  "$z got ${IP[$z]} by DHCP"
     allow "$z -> own gateway DNS"        PC.$z nslookup google.com ${GW[$z]}
-    allow "$z -> srv-files SMB"          PC.$z smbclient //$FILES/Shared -U samba%secret -c ls
+    allow "$z -> srv-files SMB"          PC.$z nc -z -w3 $FILES 445
     allow "$z -> srv-web HTTP"           PC.$z nc -z -w3 $WEB 80
     allow "$z -> internet HTTP"          PC.$z nc -z -w3 1.1.1.1 80
     allow "$z -> internet HTTPS"         PC.$z nc -z -w3 1.1.1.1 443
@@ -144,8 +144,30 @@ for n in SRV.PROXY SRV.WEB.PUBLIC; do
     block "$n -> firewall GUI (own gw)"  $n nc -z -w3 10.0.100.1 443
 done
 
+echo "-- identity (AD): each employee logs in with their own account"
+pw()  { awk -v u="$1" '$1==u {print $3}' configs/ad-users.txt; }
+# command that logs in as $1 (Kerberos), then opens share $2 on the file server
+smb() { echo "kdestroy 2>/dev/null; echo '$(pw "$1")' | kinit $1 && smbclient //files.ad.acme.lab/$2 --use-kerberos=required -c ls"; }
+allow "HR: alice gets a Kerberos ticket" PC.HR sh -c "kdestroy 2>/dev/null; echo '$(pw alice)' | kinit alice"
+allow "HR: alice -> HR share"            PC.HR sh -c "$(smb alice HR)"
+allow "HR: alice -> Shared share"        PC.HR sh -c "$(smb alice Shared)"
+block "HR: alice -> FINANCE share"       PC.HR sh -c "$(smb alice FINANCE)"
+allow "FINANCE: bob -> FINANCE share"    PC.FINANCE sh -c "$(smb bob FINANCE)"
+block "FINANCE: bob -> HR share"         PC.FINANCE sh -c "$(smb bob HR)"
+allow "USER: alice can log in from any staff PC" PC.USER sh -c "$(smb alice Shared)"
+allow "IT: bob can log in from any staff PC"     PC.IT sh -c "$(smb bob Shared)"
+block "wrong password"                   PC.HR sh -c "kdestroy 2>/dev/null; echo Wrong-Pass1 | kinit alice"
+block "old shared login samba/secret"    PC.HR sh -c "kdestroy 2>/dev/null; smbclient //files.ad.acme.lab/Shared -U samba%secret -c ls"
+block "no login at all"                  PC.HR sh -c "kdestroy 2>/dev/null; smbclient //files.ad.acme.lab/Shared -N -c ls"
+block "GUEST -> DC Kerberos"             PC.GUEST nc -z -w3 $DC 88
+block "USER -> DC LDAP"                  PC.USER nc -z -w3 $DC 389
+block "USER -> DC SSH"                   PC.USER nc -z -w3 $DC 22
+allow "IT -> DC SSH"                     PC.IT nc -z -w3 $DC 22
+block "DC -> USER PC"                    SRV.DC ping -c1 -W2 ${IP[USER]}
+block "DMZ -> DC Kerberos"               SRV.WEB.PUBLIC nc -z -w3 $DC 88
+
 echo "-- fixed-IP machines resolve names with their own DNS setting"
-for n in SRV.FILES SRV.WEB SRV.WEB.PUBLIC SRV.PROXY CAMERA; do
+for n in SRV.FILES SRV.WEB SRV.WEB.PUBLIC SRV.PROXY SRV.DC CAMERA; do
     allow "$n resolves google.com"       $n nslookup google.com
 done
 

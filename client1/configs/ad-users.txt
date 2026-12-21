@@ -1,0 +1,3 @@
+# user   group     password
+alice    HR        Alice-Pass1
+bob      FINANCE   Bob-Pass1

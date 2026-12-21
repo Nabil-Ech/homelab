@@ -523,6 +523,33 @@
         <description>/firewall_rules_edit.php made changes</description>
       </created>
     </rule>
+    <rule uuid="fd536cf3-3d8f-4bad-9f87-586a199e7023">
+      <type>pass</type>
+      <interface>opt4,opt5,opt6,opt2</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <direction>in</direction>
+      <floating>yes</floating>
+      <quick>1</quick>
+      <protocol>tcp/udp</protocol>
+      <source>
+        <address>opt4,opt5,opt6,opt2</address>
+      </source>
+      <destination>
+        <address>10.0.200.12/32</address>
+        <port>88</port>
+      </destination>
+      <updated>
+        <username>root@172.20.20.1</username>
+        <time>1797850476.85</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </updated>
+      <created>
+        <username>root@172.20.20.1</username>
+        <time>1797850287.90</time>
+        <description>/firewall_rules_edit.php made changes</description>
+      </created>
+    </rule>
     <rule uuid="f1757f63-b04c-44ee-b09c-2ebf3ea17a6f">
       <type>pass</type>
       <interface>opt4,opt10,opt5,opt6,opt2</interface>
@@ -1634,8 +1661,8 @@
   </ntpd>
   <revision>
     <username>root@172.20.20.1</username>
-    <description>/api/unbound/settings/add_host_override/ made changes</description>
-    <time>1797766274.50</time>
+    <description>/api/unbound/settings/addForward/ made changes</description>
+    <time>1797850535.42</time>
   </revision>
   <OPNsense>
     <Netflow version="1.0.1" persisted_at="1797078313.27" description="NetFlow configuration">
@@ -2211,7 +2238,7 @@ __wan_network</content>
       <queues/>
       <rules/>
     </TrafficShaper>
-    <unboundplus version="1.0.15" persisted_at="1797766274.50" description="Unbound configuration">
+    <unboundplus version="1.0.15" persisted_at="1797850535.42" description="Unbound configuration">
       <general>
         <enabled>1</enabled>
         <port>53</port>
@@ -2292,6 +2319,17 @@ __wan_network</content>
           <forward_tcp_upstream>0</forward_tcp_upstream>
           <forward_first>0</forward_first>
           <description>Forward default domain to Dnsmasq DHCP</description>
+        </dot>
+        <dot uuid="f8be0560-6f1a-44e9-96b4-ba4e54375db1">
+          <enabled>1</enabled>
+          <type>forward</type>
+          <domain>ad.acme.lab</domain>
+          <server>10.0.200.12</server>
+          <port/>
+          <verify/>
+          <forward_tcp_upstream>0</forward_tcp_upstream>
+          <forward_first>0</forward_first>
+          <description/>
         </dot>
       </dots>
       <hosts>
