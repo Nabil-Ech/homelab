@@ -7,6 +7,7 @@ ADMIN_PASS=${ADMIN_PASS:-Acme-Admin1}   # password of the domain Administrator
 FORWARDER=${FORWARDER:-}                # DNS server for names outside the domain
 IFACE=${IFACE:-eth1}
 USERS=/config/ad-users.txt
+TLS=/config/tls                        # optional: cert.pem, key.pem, ca.pem signed by your own CA
 
 # 1. wait until containerlab has given eth1 its IP
 until ip -4 addr show "$IFACE" 2>/dev/null | grep -q inet; do sleep 1; done
@@ -32,9 +33,21 @@ if [ ! -f /var/lib/samba/private/sam.ldb ]; then
     fi
 fi
 
-# 4. a DC is its own DNS server (Docker mounts resolv.conf, so overwrite it in place)
+# 4. LDAPS certificate: use the one signed by your CA if given, else Samba's self-signed one
+if [ -f "$TLS/cert.pem" ] && [ -f "$TLS/key.pem" ] && [ -f "$TLS/ca.pem" ]; then
+    D=/var/lib/samba/private/acme-tls
+    mkdir -p "$D"
+    cp "$TLS/cert.pem" "$TLS/key.pem" "$TLS/ca.pem" "$D/"
+    chmod 600 "$D/key.pem"                 # Samba refuses a private key that others can read
+    if ! grep -q acme-tls /etc/samba/smb.conf; then
+        printf '\ttls certfile = %s/cert.pem\n\ttls keyfile = %s/key.pem\n\ttls cafile = %s/ca.pem\n' "$D" "$D" "$D" > /tmp/tls.conf
+        sed -i '/^\[global\]/r /tmp/tls.conf' /etc/samba/smb.conf   # insert after [global]
+    fi
+fi
+
+# 5. a DC is its own DNS server (Docker mounts resolv.conf, so overwrite it in place)
 printf 'search %s\nnameserver 127.0.0.1\n' "$(echo "$REALM" | tr 'A-Z' 'a-z')" > /etc/resolv.conf
 
-# 5. run SSH and the domain controller
+# 6. run SSH and the domain controller
 /usr/sbin/sshd
 exec samba --foreground --no-process-group --debug-stdout

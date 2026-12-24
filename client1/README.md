@@ -13,7 +13,7 @@ Background: `../docs/COMPANY_250.md`. Design choice: **the firewall (OPNsense) r
 | 3 | PRINTERS, IOT (camera), GUEST | untrusted devices, isolation |
 | 4 | DMZ + public website | what a DMZ is, port forwarding (DNAT), reverse proxy |
 | 5 | Identity: Samba AD | logins, Kerberos/LDAP ports |
-| 6 | Email | SMTP/IMAP, mail relay in the DMZ |
+| 6 | Remote access VPN (OpenVPN) | PKI and certificates, mTLS, VPN logins checked against AD over LDAPS, split tunnel |
 | 7 | ERP (Odoo) + BACKUP | application flows, ransomware-proof backup zone |
 | 8 | Access switch on a 2nd floor | trunks between switches, spanning tree |
 | 9 | Logs + monitoring | syslog, SNMP, what to watch |

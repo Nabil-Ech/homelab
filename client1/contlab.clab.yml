@@ -6,6 +6,7 @@ topology:
       image: nicolaka/netshoot
       exec:                       
         - ip addr add 203.0.0.1/24 dev eth1
+        - ip addr add 204.0.0.1/24 dev eth2
         - sysctl -w net.ipv4.ip_forward=1
         - iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
     FIREWALL:
@@ -102,10 +103,20 @@ topology:
         FORWARDER: 10.0.200.1
       binds:
         - configs/ad-users.txt:/config/ad-users.txt:ro
+        - configs/dc-tls:/config/tls:ro
       exec:
         - ip addr add 10.0.200.12/24 dev eth1
         - ip r del default
         - ip route add default via 10.0.200.1
+    PC.REMOTE:
+      kind: linux
+      image: acme/remote:latest
+      binds:
+        - configs/remote:/vpn:ro
+      exec:
+        - ip addr add 204.0.0.10/24 dev eth1
+        - ip r del default
+        - ip route add default via 204.0.0.1
   links:
     - endpoints: ["PC.USER:eth1", "CORE.SWITCH:eth2"]
     - endpoints: ["PC.FINANCE:eth1", "CORE.SWITCH:eth3"]
@@ -121,3 +132,4 @@ topology:
     - endpoints: ["SRV.WEB:eth1", "CORE.SWITCH:eth19"]
     - endpoints: ["FIREWALL:eth2", "CORE.SWITCH:eth1"]
     - endpoints: ["FIREWALL:eth1", "ISP:eth1"]
+    - endpoints: ["PC.REMOTE:eth1", "ISP:eth2"]

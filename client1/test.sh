@@ -22,7 +22,7 @@ for z in $STAFF GUEST; do
     [ -n "${IP[$z]}" ] || { echo "ERROR: PC.$z has no DHCP address (./lab.sh up?)"; exit 2; }
     GW[$z]=${IP[$z]%.*}.1
 done
-for n in SRV.FILES SRV.WEB ISP PRINTER CAMERA SRV.WEB.PUBLIC SRV.PROXY SRV.DC; do on "$n" true || { echo "ERROR: $n is not running"; exit 2; }; done
+for n in SRV.FILES SRV.WEB ISP PRINTER CAMERA SRV.WEB.PUBLIC SRV.PROXY SRV.DC PC.REMOTE; do on "$n" true || { echo "ERROR: $n is not running"; exit 2; }; done
 
 echo "-- every staff zone"
 for z in $STAFF; do
@@ -175,6 +175,59 @@ echo "-- blocked: firewall GUI through its WAN address (finding #1)"
 for n in PC.USER PC.FINANCE PC.HR PC.IT PC.GUEST CAMERA SRV.WEB.PUBLIC SRV.PROXY; do
     block "$n -> firewall GUI (WAN address)" $n nc -z -w3 $FW_WAN 443
 done
+
+echo "-- remote access VPN (PC.REMOTE = a home PC on the internet)"
+REMOTE="docker exec clab-$LAB-PC.REMOTE"
+# connect with user $1, password $2, profile $3; true if the tunnel is up within 15 s
+vpn_up() {
+    $REMOTE sh -c "printf '%s\n%s\n' '$1' '$2' > /tmp/vpn.pw; chmod 600 /tmp/vpn.pw
+        openvpn --config $3 --auth-user-pass /tmp/vpn.pw --auth-retry none \
+                --script-security 2 --up /usr/local/bin/vpn-dns --down /usr/local/bin/vpn-dns \
+                --daemon --log /tmp/vpn.log --writepid /tmp/vpn.pid >/dev/null 2>&1
+        for i in \$(seq 15); do
+            grep -q 'Initialization Sequence Completed' /tmp/vpn.log && exit 0
+            grep -q AUTH_FAILED /tmp/vpn.log && exit 1
+            sleep 1
+        done; exit 1"
+}
+# disconnect (also kills a refused attempt that is still retrying)
+vpn_down() { $REMOTE sh -c 'kill $(cat /tmp/vpn.pid 2>/dev/null) 2>/dev/null; rm -f /tmp/vpn.pw /tmp/vpn.pid
+                            for i in $(seq 20); do ip link show tun0 >/dev/null 2>&1 || break; sleep 0.5; done'; }
+vpn() { if vpn_up "$2" "$3" "$4"; then pass "$1"; else bad "$1"; fi; vpn_down; }
+novpn() { if vpn_up "$2" "$3" "$4"; then bad "$1"; else pass "$1"; fi; vpn_down; }
+# two broken profiles: alice's without her certificate, and one with a certificate not signed by the Acme CA
+$REMOTE sh -c 'sed "/<cert>/,/<\/cert>/d;/<key>/,/<\/key>/d" /vpn/alice.ovpn > /tmp/nocert.ovpn
+    openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=alice -days 1 -keyout /tmp/fake.key -out /tmp/fake.crt 2>/dev/null
+    { cat /tmp/nocert.ovpn; echo "<cert>"; cat /tmp/fake.crt; echo "</cert>"; echo "<key>"; cat /tmp/fake.key; echo "</key>"; } > /tmp/fake.ovpn'
+vpn_down
+block "home PC -> DC directly (no VPN)"  PC.REMOTE nc -z -w3 $DC 88
+novpn "VPN: alice, wrong password"       alice Wrong-Pass1 /vpn/alice.ovpn
+novpn "VPN: bob's login with alice's certificate" bob "$(pw bob)" /vpn/alice.ovpn
+novpn "VPN: alice, no certificate"       alice "$(pw alice)" /tmp/nocert.ovpn
+novpn "VPN: alice, certificate not from the Acme CA" alice "$(pw alice)" /tmp/fake.ovpn
+if vpn_up alice "$(pw alice)" /vpn/alice.ovpn; then
+    pass  "VPN: alice connects (certificate + AD password)"
+    allow "VPN: got a 10.0.110.x address"    PC.REMOTE sh -c "ip -4 addr show tun0 | grep -q 'inet 10.0.110.'"
+    allow "VPN: split tunnel (route to servers only)" PC.REMOTE sh -c "ip route | grep -q '10.0.200.0/24 via 10.0.110.1' && ! ip route | grep -q '^default.*tun0'"
+    allow "VPN: internet still goes direct"  PC.REMOTE sh -c "ip route get 1.1.1.1 | grep -q eth1"
+    allow "VPN: DNS pushed, finds the file server" PC.REMOTE nslookup files
+    allow "VPN: alice -> HR share"           PC.REMOTE sh -c "$(smb alice HR)"
+    block "VPN: alice -> FINANCE share"      PC.REMOTE sh -c "$(smb alice FINANCE)"
+    block "VPN -> DC LDAP"                   PC.REMOTE nc -z -w3 $DC 389
+    block "VPN -> DC LDAPS"                  PC.REMOTE nc -z -w3 $DC 636
+    block "VPN -> DC SSH"                    PC.REMOTE nc -z -w3 $DC 22
+    block "VPN -> srv-files SSH"             PC.REMOTE nc -z -w3 $FILES 22
+    block "VPN -> srv-web HTTP"              PC.REMOTE nc -z -w3 $WEB 80
+    # routes the VPN doesn't push, added by hand: the firewall must still block them
+    $REMOTE sh -c "ip route add 10.0.10.0/24 via 10.0.110.1; ip route add 10.0.99.0/24 via 10.0.110.1"
+    block "VPN -> USER PC (route added by hand)"  PC.REMOTE ping -c1 -W2 ${IP[USER]}
+    block "VPN -> firewall GUI (route added by hand)" PC.REMOTE nc -z -w3 $FW_MGMT 443
+    $REMOTE sh -c "ip route del 10.0.10.0/24; ip route del 10.0.99.0/24"
+else
+    bad   "VPN: alice connects (certificate + AD password)"
+fi
+vpn_down
+block "VPN closed: DNS back to home setting" PC.REMOTE nslookup files
 
 echo
 if [ $fail = 0 ]; then echo "ALL PASS"; else echo "$fail FAILED"; exit 1; fi

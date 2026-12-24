@@ -1,0 +1,18 @@
+#!/bin/sh
+# OpenVPN up/down script: use the DNS server and domain that the VPN server pushes.
+# Windows and phone clients do this by themselves; the Linux client needs a script.
+# OpenVPN gives the pushed options as variables: foreign_option_1="dhcp-option DNS 10.0.200.1", ...
+case "$script_type" in
+up)
+    cp /etc/resolv.conf /etc/resolv.conf.novpn              # keep the home DNS settings
+    env | grep '^foreign_option_' | cut -d= -f2- | while read -r opt kind value; do
+        [ "$kind" = DNS ] && echo "nameserver $value"
+        [ "$kind" = DOMAIN ] && echo "search $value"
+    done > /tmp/resolv.vpn
+    [ -s /tmp/resolv.vpn ] && cat /tmp/resolv.vpn > /etc/resolv.conf
+    ;;
+down)
+    [ -f /etc/resolv.conf.novpn ] && cat /etc/resolv.conf.novpn > /etc/resolv.conf
+    ;;
+esac
+exit 0

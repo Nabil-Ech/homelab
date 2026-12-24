@@ -1,4 +1,4 @@
-# Client 1 design (steps 1 to 5)
+# Client 1 design (steps 1 to 6)
 
 ## 1. IP plan
 Convention: third octet = VLAN ID, gateway = .1 (the firewall)
@@ -15,7 +15,9 @@ Convention: third octet = VLAN ID, gateway = .1 (the firewall)
 | MGMT    | 99   | 10.0.99.0/24  | 10.0.99.1       | none        | core switch .2             |
 | DMZ     | 100  | 10.0.100.0/24 | 10.0.100.1      | none        | srv-web-public .10, proxy .20 |
 | SERVERS | 200  | 10.0.200.0/24 | 10.0.200.1      | none        | srv-files .10, srv-web .11, dc .12 |
+| VPN     | –    | 10.0.110.0/24 | 10.0.110.1      | OpenVPN pool| none                       |
 | WAN     | –    | 203.0.0.0/24  | 203.0.0.1 (ISP) | –           | fw 203.0.0.2               |
+| HOME (internet) | – | 204.0.0.0/24 | 204.0.0.1 (ISP) | – | remote PC .10           |
 
 - Why servers don't use DHCP: clients and firewall rules point to the server's IP, so it must never change.
 - A /24 holds 253 hosts. Enough for 250 people? ...
@@ -29,6 +31,12 @@ Convention: third octet = VLAN ID, gateway = .1 (the firewall)
 - AD domain `ad.acme.lab` (short name ACME) on SRV.DC. Users and groups come from `configs/ad-users.txt` and are rebuilt at every deploy.
 - The firewall's DNS (Unbound) forwards `ad.acme.lab` to the DC, so staff PCs find the DC and the file server by name. SRV.FILES uses the DC as its DNS directly.
 - File shares on SRV.FILES: `Shared` (every employee), `HR` (group HR only), `FINANCE` (group FINANCE only). Logins are checked by AD (Kerberos).
+
+- PKI on the firewall (System → Trust): `acme_rootCA` signs only `acme_intCA`, which signs the server certificates (`dc1.ad.acme.lab`, `vpn.acme.lab`) and the client certificates (`alice`).
+- The DC uses the `dc1.ad.acme.lab` certificate for LDAPS (`configs/dc-tls/`, cert + intermediate in `cert.pem`), instead of the self-signed one Samba makes at every deploy.
+- Remote access VPN: OpenVPN on the WAN address, UDP 1194. A user needs both a client certificate signed by the Acme CA and their AD password. Strict user/CN matching: the username must equal the certificate's name.
+- The firewall checks the password against AD over LDAPS (`dc1.ad.acme.lab:636`), logged in as the read-only account `svc-vpn`. Only accounts in `CN=Users` can log in. The DC is never exposed to the internet.
+- Split tunnel: only 10.0.200.0/24 goes through the tunnel. The VPN pushes DNS 10.0.200.1 and the domain `ad.acme.lab`. The client profile is `configs/remote/alice.ovpn`.
 
 ## 2. Flow matrix (everything not listed = denied + logged)
 
@@ -58,6 +66,11 @@ Convention: third octet = VLAN ID, gateway = .1 (the firewall)
 | 20| DMZ     | fw (own gateway)   | UDP/TCP 53  | DNS                   |
 | 21| DMZ     | Internet           | TCP 80, 443 | security updates      |
 | 22| Staff   | dc                 | TCP/UDP 88  | Kerberos login        |
+| 23| Internet| fw 203.0.0.2       | UDP 1194    | remote access VPN     |
+| 24| VPN     | srv-files          | TCP 445     | file shares           |
+| 25| VPN     | dc                 | TCP/UDP 88  | Kerberos login        |
+| 26| VPN     | fw 10.0.200.1      | UDP/TCP 53  | DNS                   |
+| 27| fw      | dc                 | TCP 636     | VPN password check (LDAPS) |
 
 Public website path: visitor → firewall (port forward) → proxy (HTTPS ends here, port 80 only redirects) → srv-web-public (HTTP, same VLAN, so the firewall doesn't see this part).
 
@@ -76,6 +89,9 @@ Must be blocked (tested):
 - Staff → dc on anything but Kerberos (LDAP, SSH, ...); GUEST and DMZ → dc entirely
 - An employee → another department's share (enforced by the file server, not the firewall)
 - MGMT → anything (network equipment doesn't start connections)
+- Internet → the DC or the file server directly (only through the VPN)
+- VPN logins with a wrong password, no client certificate, a certificate not signed by the Acme CA, or another user's certificate
+- VPN → anything but rows 24–26: DC LDAP/LDAPS/SSH, server SSH, srv-web, staff PCs, MGMT
 
 Known limit: FINANCE and HR use the same file server on the same port, so the firewall cannot separate their folders. That needs user accounts and permissions (step 5).
 
