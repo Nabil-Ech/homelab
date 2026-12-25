@@ -198,6 +198,17 @@ PC <── service ticket (locked with FILES$ key) ─────────�
 PC ── AP-REQ (service ticket) ──────────────────────────> FILES   (FILES decrypts it: trusted)
 ```
 
+**Why two kinds of ticket?** The TGT (*Ticket Granting Ticket*) is only good for asking the DC
+for more tickets. Think of it as the visitor badge from reception. Each service ticket is the key card
+for one room: the file server, a printer, an intranet site. The password is typed once a day,
+the TGT does the rest. That's *single sign-on*.
+
+**Why the file server trusts a ticket without asking the DC:** when it joined the domain
+(`net ads join`), the file server got its own account `FILES$` with a random password. Only the
+DC and the file server know that key. The DC locks the ticket with it, alice carries it
+but can't read or change it, and the file server unlocks it. If it opens, only the DC could
+have made it.
+
 ### 5.4 Things to remember
 
 - **Clocks must agree** (within 5 minutes by default), because the timestamps are part of the security.
@@ -208,6 +219,7 @@ PC ── AP-REQ (service ticket) ───────────────�
   - **Pass-the-ticket**: steal a ticket from memory and reuse it until it expires.
   - **Kerberoasting**: any user can request a service ticket, then guess the service account's password offline. Long random passwords defeat it.
   - **Golden ticket**: if the krbtgt key leaks, the attacker can forge any TGT. That's why the DC is the most protected machine.
+  - **Silver ticket**: if a service's key leaks, for example `FILES$` after someone gets root on the file server, the attacker can forge service tickets for that one service ("I'm the HR manager"). The DC never sees them, so it can't stop them.
 
 ---
 
@@ -314,7 +326,39 @@ FIREWALL ──> tunnel up, alice gets 10.0.110.x
   2. **name**: the name it connected to is in the certificate's SAN (`DNS:dc1.ad.acme.lab`).
 
   Connecting by IP would fail step 2.
-- Then, inside the tunnel, alice uses Kerberos and SMB as in sections 5–7.
+
+### 8.1 The whole story: from home to the HR share
+
+**Phase 1: the tunnel comes up.** alice talks only to the firewall. No DNS, no Kerberos.
+1. The laptop connects to `203.0.0.2:1194`. That IP is in `alice.ovpn` (`remote 203.0.0.2 1194`).
+2. TLS handshake: the laptop checks the firewall's `vpn` certificate, and the firewall checks alice's certificate.
+3. `alice` + her password travel inside that encrypted channel.
+4. The **firewall** checks the password with the DC over LDAPS (the diagram above). The laptop never sees this part.
+5. Tunnel up. The firewall **pushes** settings to the laptop: address 10.0.110.2, route 10.0.200.0/24,
+   DNS server 10.0.200.1, domain `ad.acme.lab`.
+   "Pushed DNS" means: while connected, your DNS server is 10.0.200.1. Windows applies it by itself.
+   Our Linux client runs `vpn-dns` to write it into `/etc/resolv.conf`.
+
+**Phase 2: she works as if in the office.** Everything travels inside the tunnel.
+
+6. She knows only **names**: `files.ad.acme.lab`, or just `files` thanks to the pushed domain. Nobody hands out IPs to employees.
+7. `kinit alice`: DNS (SRV record) → `dc1.ad.acme.lab` → 10.0.200.12, then the DC gives her a **TGT** (port 88).
+8. `smbclient //files.ad.acme.lab/HR`: DNS → 10.0.200.10. Then she uses the TGT to get a ticket for `cifs/files.ad.acme.lab` from the DC, and hands it to the file server on port 445.
+
+DNS answers (IPs) and Kerberos answers (tickets) are **two separate exchanges**:
+```
+DNS (port 53):   alice ─> firewall 10.0.200.1 ─(forward)─> DC ─> firewall ─> alice   "files = 10.0.200.10"
+Kerberos (88):   alice ─────────────────────────────────> DC                        TGT, then service ticket
+SMB (445):       alice ─────────────────────────────────> file server               service ticket → HR share
+```
+She doesn't ask the DC directly for DNS: her DNS server is the firewall, and the VPN rules only allow port 88 to the DC.
+
+**Why DNS at all, if we know the firewall's IP?** She doesn't want the firewall. She wants the DC and the
+file server, by name. Kerberos needs names anyway:
+- it finds the DC through an SRV record;
+- tickets are made for a name (`cifs/files.ad.acme.lab`), so with `//10.0.200.10/HR` there is no ticket to ask for.
+
+Her home DNS server has never heard of these names. Asking it would also leak them.
 
 ---
 
