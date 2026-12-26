@@ -7,88 +7,164 @@
   "networkNodeAnnotations": [],
   "nodeAnnotations": [
     {
+      "id": "PC.REMOTE",
+      "position": {
+        "x": -260,
+        "y": 0
+      },
+      "icon": "client"
+    },
+    {
       "id": "ISP",
       "position": {
-        "x": -180,
-        "y": 320
-      }
+        "x": 0,
+        "y": 0
+      },
+      "icon": "cloud"
     },
     {
       "id": "FIREWALL",
       "position": {
-        "x": 20,
-        "y": 320
-      }
+        "x": 0,
+        "y": 130
+      },
+      "icon": "firewall"
     },
     {
-      "id": "CORE.SWITCH",
+      "id": "SW.DMZ",
       "position": {
-        "x": 240,
-        "y": 320
-      }
+        "x": 320,
+        "y": 130
+      },
+      "icon": "switch"
+    },
+    {
+      "id": "SRV.WEB.PUBLIC",
+      "position": {
+        "x": 520,
+        "y": 70
+      },
+      "icon": "server"
+    },
+    {
+      "id": "SRV.PROXY",
+      "position": {
+        "x": 520,
+        "y": 190
+      },
+      "icon": "server"
+    },
+    {
+      "id": "SW.CORE",
+      "position": {
+        "x": 0,
+        "y": 270
+      },
+      "icon": "spine"
+    },
+    {
+      "id": "SW.FLOOR1",
+      "position": {
+        "x": -380,
+        "y": 420
+      },
+      "icon": "switch"
+    },
+    {
+      "id": "SW.FLOOR2",
+      "position": {
+        "x": 0,
+        "y": 420
+      },
+      "icon": "switch"
+    },
+    {
+      "id": "SW.SERVERS",
+      "position": {
+        "x": 380,
+        "y": 420
+      },
+      "icon": "switch"
     },
     {
       "id": "PC.USER",
       "position": {
-        "x": 400,
-        "y": 660
-      }
+        "x": -560,
+        "y": 580
+      },
+      "icon": "client"
     },
     {
       "id": "PC.FINANCE",
       "position": {
-        "x": 700,
-        "y": 300
-      }
-    },
-    {
-      "id": "PC.HR",
-      "position": {
-        "x": 240,
-        "y": 660
-      }
-    },
-    {
-      "id": "PC.IT",
-      "position": {
-        "x": 640,
-        "y": 120
-      }
-    },
-    {
-      "id": "SRV.FILES",
-      "position": {
-        "x": 560,
-        "y": 600
-      }
-    },
-    {
-      "id": "SRV.WEB",
-      "position": {
-        "x": 680,
-        "y": 480
-      }
-    },
-    {
-      "id": "PC.GUEST",
-      "position": {
-        "x": 520,
-        "y": 20
-      }
-    },
-    {
-      "id": "CAMERA",
-      "position": {
-        "x": 380,
-        "y": 0
-      }
+        "x": -440,
+        "y": 580
+      },
+      "icon": "client"
     },
     {
       "id": "PRINTER",
       "position": {
-        "x": 240,
-        "y": -20
-      }
+        "x": -320,
+        "y": 580
+      },
+      "icon": "client"
+    },
+    {
+      "id": "PC.GUEST",
+      "position": {
+        "x": -200,
+        "y": 580
+      },
+      "icon": "client"
+    },
+    {
+      "id": "PC.HR",
+      "position": {
+        "x": -100,
+        "y": 580
+      },
+      "icon": "client"
+    },
+    {
+      "id": "PC.IT",
+      "position": {
+        "x": 0,
+        "y": 580
+      },
+      "icon": "client"
+    },
+    {
+      "id": "CAMERA",
+      "position": {
+        "x": 100,
+        "y": 580
+      },
+      "icon": "client"
+    },
+    {
+      "id": "SRV.DC",
+      "position": {
+        "x": 260,
+        "y": 580
+      },
+      "icon": "server"
+    },
+    {
+      "id": "SRV.FILES",
+      "position": {
+        "x": 380,
+        "y": 580
+      },
+      "icon": "server"
+    },
+    {
+      "id": "SRV.WEB",
+      "position": {
+        "x": 500,
+        "y": 580
+      },
+      "icon": "server"
     }
   ],
   "edgeAnnotations": [],

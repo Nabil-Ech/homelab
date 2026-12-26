@@ -3,6 +3,7 @@
 cd "$(dirname "$0")"
 LAB=$(awk '/^name:/{print $2; exit}' contlab.clab.yml)
 FILES=10.0.200.10 WEB=10.0.200.11 FW_MGMT=10.0.99.1 SWITCH=10.0.99.2 FW_WAN=203.0.0.2
+ACCESS_SW="10.0.99.3 10.0.99.4 10.0.99.5"   # SW-FLOOR1, SW-FLOOR2, SW-SERVERS
 PRINTER=10.0.50.10 CAMERA=10.0.60.10 PUBLIC=10.0.100.10 PROXY=10.0.100.20 DC=10.0.200.12
 SITE="curl -sfk -m5 --resolve www.acme.lab:443:"   # open https://www.acme.lab at a given IP
 STAFF="USER FINANCE HR IT"
@@ -40,6 +41,7 @@ allow "IT -> srv-web SSH"                PC.IT nc -z -w3 $WEB 22
 allow "IT -> firewall GUI (MGMT)"        PC.IT nc -z -w3 $FW_MGMT 443
 allow "IT -> firewall SSH (MGMT)"        PC.IT nc -z -w3 $FW_MGMT 22
 allow "IT -> switch SSH"                 PC.IT nc -z -w3 $SWITCH 22
+for sw in $ACCESS_SW; do allow "IT -> access switch $sw SSH" PC.IT nc -z -w3 $sw 22; done
 
 echo "-- servers"
 allow "SRV -> firewall DNS"              SRV.WEB nslookup google.com 10.0.200.1
@@ -51,6 +53,7 @@ for z in USER FINANCE HR; do
     block "$z -> firewall GUI (MGMT)"    PC.$z nc -z -w3 $FW_MGMT 443
     block "$z -> firewall GUI (own gw)"  PC.$z nc -z -w3 ${GW[$z]} 443
     block "$z -> switch SSH"             PC.$z nc -z -w3 $SWITCH 22
+    block "$z -> access switch SSH"      PC.$z nc -z -w3 10.0.99.3 22
 done
 block "IT -> firewall GUI (own gw)"      PC.IT nc -z -w3 ${GW[IT]} 443
 
@@ -175,6 +178,27 @@ echo "-- blocked: firewall GUI through its WAN address (finding #1)"
 for n in PC.USER PC.FINANCE PC.HR PC.IT PC.GUEST CAMERA SRV.WEB.PUBLIC SRV.PROXY; do
     block "$n -> firewall GUI (WAN address)" $n nc -z -w3 $FW_WAN 443
 done
+
+echo "-- switching: core + access layer"
+cli() { docker exec "clab-$LAB-$1" Cli -p 15 -c "enable
+$2" 2>/dev/null; }
+for sw in SW.FLOOR1 SW.FLOOR2 SW.SERVERS; do
+    [ "$(cli $sw 'show lacp peer' | grep -c 'Bundled')" -ge 2 ] && pass "$sw uplink: 2 cables bundled by LACP" || bad "$sw uplink: 2 cables bundled by LACP"
+done
+cli SW.CORE "show spanning-tree" | grep -q "This bridge is the root" && pass "SW-CORE is the spanning-tree root" || bad "SW-CORE is the spanning-tree root"
+# cut one of the two uplink cables of floor 1: traffic must keep flowing over the other one
+for p in 1 2; do
+    cli SW.FLOOR1 $'configure\ninterface Ethernet'$p$'\nshutdown' >/dev/null
+    sleep 2
+    if cli SW.FLOOR1 "show interfaces Ethernet$p status" | grep -q disabled; then
+        allow "floor 1 uplink cable $p cut: USER still reaches the firewall" PC.USER nslookup google.com ${GW[USER]}
+    else
+        bad "floor 1 uplink cable $p cut: could not shut the port"
+    fi
+    cli SW.FLOOR1 $'configure\ninterface Ethernet'$p$'\nno shutdown' >/dev/null
+    sleep 2
+done
+block "DMZ is not on the core switch"   SW.CORE sh -c "Cli -c 'show vlan' | grep -q '^100 '"
 
 echo "-- remote access VPN (PC.REMOTE = a home PC on the internet)"
 REMOTE="docker exec clab-$LAB-PC.REMOTE"

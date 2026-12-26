@@ -231,7 +231,7 @@
       <subnet>24</subnet>
     </opt10>
     <opt11>
-      <if>vlan010</if>
+      <if>vtnet3</if>
       <descr>DMZ</descr>
       <enable>1</enable>
       <lock>1</lock>
@@ -1794,8 +1794,8 @@
   </ntpd>
   <revision>
     <username>root@172.20.20.1</username>
-    <description>/api/openvpn/export/download/c65c8f70-2f58-4e06-a28e-3ae941f922d1/6b2d115c3e914/ made changes</description>
-    <time>1798117168.20</time>
+    <description>/api/interfaces/vlan_settings/del_item/b0954a30-41ad-449b-b037-c5ed3e4bf4a0 made changes</description>
+    <time>1798282323.01</time>
   </revision>
   <OPNsense>
     <Netflow version="1.0.1" persisted_at="1797078313.27" description="NetFlow configuration">
@@ -2568,7 +2568,7 @@ __wan_network</content>
   <bridges version="1.0.0" persisted_at="1797078314.19" description="Bridge devices">
     <bridged/>
   </bridges>
-  <vlans version="1.0.0" persisted_at="1797675033.16" description="VLAN configuration">
+  <vlans version="1.0.0" persisted_at="1798282323.01" description="VLAN configuration">
     <vlan uuid="236c6cf9-2bec-44a2-b37d-9ced7e10d4f4">
       <if>vtnet2</if>
       <tag>10</tag>
@@ -2640,14 +2640,6 @@ __wan_network</content>
       <proto/>
       <descr>GUEST</descr>
       <vlanif>vlan09</vlanif>
-    </vlan>
-    <vlan uuid="b0954a30-41ad-449b-b037-c5ed3e4bf4a0">
-      <if>vtnet2</if>
-      <tag>100</tag>
-      <pcp>0</pcp>
-      <proto/>
-      <descr>DMZ</descr>
-      <vlanif>vlan010</vlanif>
     </vlan>
   </vlans>
   <virtualip version="1.0.1" persisted_at="1797078314.24" description="Virtual IP configuration"/>

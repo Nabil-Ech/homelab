@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Acme Corp: live network</title>
+<link rel="stylesheet" href="/static/vendor/xterm.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">A</span> Acme Corp <small>live network · 250 employees · client 1</small></div>
+  <div class="actions">
+    <span id="summary"></span>
+    <button id="btn-refresh" title="Reload the map from the running lab">⟳ Refresh</button>
+    <button id="btn-tests" class="primary">▶ Run all tests</button>
+  </div>
+</header>
+
+<main>
+  <div id="map"></div>
+
+  <aside id="panel">
+    <div id="panel-empty">
+      <h2>Click a device</h2>
+      <p>Pick any PC, server, switch or the firewall to see what it is and act on it.</p>
+      <ul class="legend">
+        <li><span class="dot ok"></span>allowed by the firewall</li>
+        <li><span class="dot blocked"></span>blocked by the firewall</li>
+        <li><span class="dot noanswer"></span>no answer (not filtered here)</li>
+      </ul>
+    </div>
+    <div id="panel-node" hidden>
+      <h2 id="n-name"></h2>
+      <div id="n-meta"></div>
+      <div class="buttons">
+        <button id="btn-term">⌨ Open terminal</button>
+      </div>
+      <div id="send-box">
+        <h3>Send traffic</h3>
+        <label>To <select id="dst"></select></label>
+        <label>What <select id="svc"></select></label>
+        <button id="btn-send" class="primary">Send</button>
+        <div id="result"></div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div id="tests" hidden>
+  <div class="bar"><b>Test suite</b> <span id="t-count"></span><button class="close" data-close="tests">✕</button></div>
+  <pre id="t-out"></pre>
+</div>
+
+<div id="termwin" hidden>
+  <div class="bar"><b id="term-title"></b><button class="close" data-close="termwin">✕</button></div>
+  <div id="term"></div>
+</div>
+
+<script src="/static/vendor/cytoscape.min.js"></script>
+<script src="/static/vendor/xterm.js"></script>
+<script src="/static/vendor/addon-fit.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

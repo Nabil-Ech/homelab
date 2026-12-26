@@ -95,20 +95,31 @@ Must be blocked (tested):
 
 Known limit: FINANCE and HR use the same file server on the same port, so the firewall cannot separate their folders. That needs user accounts and permissions (step 5).
 
-## 3. Switch ports
+## 3. Switches (two-tier: collapsed core + access)
 
-| Port | Mode   | VLAN                 | Connected to |
-|------|--------|----------------------|--------------|
-| Et1  | trunk  | 10,20,30,40,50,60,70,99,100,200 | firewall |
-| Et2  | access | 10                   | PC.USER      |
-| Et3  | access | 20                   | PC.FINANCE   |
-| Et4  | access | 30                   | PC.HR        |
-| Et5  | access | 40                   | PC.IT        |
-| Et6  | access | 50                   | PRINTER      |
-| Et7  | access | 60                   | CAMERA       |
-| Et8  | access | 70                   | PC.GUEST     |
-| Et15 | access | 100                  | SRV.WEB.PUBLIC |
-| Et16 | access | 100                  | SRV.PROXY    |
-| Et17 | access | 200                  | SRV.DC       |
-| Et18 | access | 200                  | SRV.FILES    |
-| Et19 | access | 200                  | SRV.WEB      |
+```
+ISP ── FIREWALL ── eth3 ── SW-DMZ ── srv-web-public, proxy
+          │ eth2 (trunk)
+       SW-CORE ──(LACP, 2 cables)── SW-FLOOR1   USER, FINANCE, printer, guest
+               ──(LACP, 2 cables)── SW-FLOOR2   HR, IT, camera
+               ──(LACP, 2 cables)── SW-SERVERS  dc, srv-files, srv-web
+```
+
+- The switches are layer 2 only. The firewall is the gateway of every VLAN, so all traffic between zones goes through it.
+- One site of 250 people: the core also does the distribution job (collapsed core). A separate distribution layer is for several buildings.
+- Each access switch has 2 uplink cables bundled with LACP: one cable can fail without an outage. Each trunk only carries the VLANs of that switch + MGMT.
+- SW-CORE is the spanning-tree root. Access ports have portfast + BPDU guard (a switch plugged into a desk port gets shut down).
+- The DMZ has its own switch on its own firewall port: it never touches the internal switches.
+- Switch management: SW-CORE 10.0.99.2, SW-FLOOR1 .3, SW-FLOOR2 .4, SW-SERVERS .5. SW-DMZ has none (no path from the DMZ to MGMT).
+
+| Switch | Port | Mode | VLAN | Connected to |
+|---|---|---|---|---|
+| SW-CORE | Et1 | trunk | 10,20,30,40,50,60,70,99,200 | firewall eth2 |
+| SW-CORE | Et2-3 (Po1) | trunk | 10,20,50,70,99 | SW-FLOOR1 |
+| SW-CORE | Et4-5 (Po2) | trunk | 30,40,60,99 | SW-FLOOR2 |
+| SW-CORE | Et6-7 (Po3) | trunk | 99,200 | SW-SERVERS |
+| SW-FLOOR1 | Et3 / Et4 / Et5 / Et6 | access | 10 / 20 / 50 / 70 | PC.USER / PC.FINANCE / PRINTER / PC.GUEST |
+| SW-FLOOR2 | Et3 / Et4 / Et5 | access | 30 / 40 / 60 | PC.HR / PC.IT / CAMERA |
+| SW-SERVERS | Et3 / Et4 / Et5 | access | 200 | SRV.DC / SRV.FILES / SRV.WEB |
+| SW-DMZ | Et1 | access | 100 | firewall eth3 (untagged) |
+| SW-DMZ | Et2 / Et3 | access | 100 | SRV.WEB.PUBLIC / SRV.PROXY |

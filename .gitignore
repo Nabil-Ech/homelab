@@ -10,3 +10,7 @@ client1/share/*
 !client1/share/.keep
 stage0/
 .vscode/
+
+# demo page: Python virtual env
+demo/.venv/
+__pycache__/

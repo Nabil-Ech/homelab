@@ -3,6 +3,7 @@ topology:
   nodes:
     ISP:
       kind: linux
+      labels: {graph-icon: cloud, graph-group: "Internet"}
       image: nicolaka/netshoot
       exec:                       
         - ip addr add 203.0.0.1/24 dev eth1
@@ -11,29 +12,60 @@ topology:
         - iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
     FIREWALL:
       kind: generic_vm
+      labels: {graph-icon: firewall, graph-group: "Core"}
       mgmt-ipv4: 172.20.20.2
       image: vrnetlab/opnsense:26.1.6
       binds:
         - fw-disk/fw.qcow2:/OPNsense-26.1.6-overlay.qcow2
-    CORE.SWITCH:
+    SW.CORE:
       kind: arista_ceos
       image: ceos:4.37.0F
-      startup-config: configs/switch.conf
+      startup-config: configs/sw-core.conf
       enforce-startup-config: true
+      labels: {graph-icon: spine, graph-group: "Core"}
+    SW.FLOOR1:
+      kind: arista_ceos
+      image: ceos:4.37.0F
+      startup-config: configs/sw-floor1.conf
+      enforce-startup-config: true
+      labels: {graph-icon: switch, graph-group: "Floor-1"}
+    SW.FLOOR2:
+      kind: arista_ceos
+      image: ceos:4.37.0F
+      startup-config: configs/sw-floor2.conf
+      enforce-startup-config: true
+      labels: {graph-icon: switch, graph-group: "Floor-2"}
+    SW.SERVERS:
+      kind: arista_ceos
+      image: ceos:4.37.0F
+      startup-config: configs/sw-servers.conf
+      enforce-startup-config: true
+      labels: {graph-icon: switch, graph-group: "Server-room"}
+    SW.DMZ:
+      kind: arista_ceos
+      image: ceos:4.37.0F
+      startup-config: configs/sw-dmz.conf
+      enforce-startup-config: true
+      labels: {graph-icon: switch, graph-group: "DMZ"}
     PC.USER:
       kind: linux
+      labels: {graph-icon: client, graph-group: "Floor-1"}
       image: acme/pc:latest
     PC.FINANCE:
       kind: linux
+      labels: {graph-icon: client, graph-group: "Floor-1"}
       image: acme/pc:latest
     PC.HR:
       kind: linux
+      labels: {graph-icon: client, graph-group: "Floor-2"}
       image: acme/pc:latest
     PC.IT:
       kind: linux
+      labels: {graph-icon: client, graph-group: "Floor-2"}
       image: acme/pc:latest
     SRV.FILES:
       kind: linux
+      labels: {graph-icon: server, graph-group: "Server-room"}
       image: acme/files-ad:latest
       dns:
         servers:
@@ -46,6 +78,7 @@ topology:
         - ip route add default via 10.0.200.1
     SRV.WEB:
       kind: linux
+      labels: {graph-icon: server, graph-group: "Server-room"}
       image: acme/web:latest
       dns:
         servers:
@@ -56,6 +89,7 @@ topology:
         - ip route add default via 10.0.200.1
     PRINTER:
       kind: linux
+      labels: {graph-icon: client, graph-group: "Floor-1"}
       image: acme/printer:latest
       exec:
         - ip addr add 10.0.50.10/24 dev eth1
@@ -63,6 +97,7 @@ topology:
         - ip route add default via 10.0.50.1
     CAMERA:
       kind: linux
+      labels: {graph-icon: client, graph-group: "Floor-2"}
       image: acme/camera:latest
       dns:
         servers:
@@ -73,9 +108,11 @@ topology:
         - ip route add default via 10.0.60.1
     PC.GUEST:
       kind: linux
+      labels: {graph-icon: client, graph-group: "Floor-1"}
       image: acme/pc:latest
     SRV.WEB.PUBLIC:
       kind: linux
+      labels: {graph-icon: server, graph-group: "DMZ"}
       image: acme/web:latest
       dns:
         servers:
@@ -86,6 +123,7 @@ topology:
         - ip route add default via 10.0.100.1
     SRV.PROXY:
       kind: linux
+      labels: {graph-icon: server, graph-group: "DMZ"}
       image: acme/proxy:latest
       binds:
         - configs/proxy.conf:/etc/nginx/conf.d/default.conf:ro
@@ -98,6 +136,7 @@ topology:
         - ip route add default via 10.0.100.1
     SRV.DC:
       kind: linux
+      labels: {graph-icon: server, graph-group: "Server-room"}
       image: acme/dc:latest
       env:
         FORWARDER: 10.0.200.1
@@ -110,6 +149,7 @@ topology:
         - ip route add default via 10.0.200.1
     PC.REMOTE:
       kind: linux
+      labels: {graph-icon: client, graph-group: "Internet"}
       image: acme/remote:latest
       binds:
         - configs/remote:/vpn:ro
@@ -118,18 +158,32 @@ topology:
         - ip r del default
         - ip route add default via 204.0.0.1
   links:
-    - endpoints: ["PC.USER:eth1", "CORE.SWITCH:eth2"]
-    - endpoints: ["PC.FINANCE:eth1", "CORE.SWITCH:eth3"]
-    - endpoints: ["PC.HR:eth1", "CORE.SWITCH:eth4"]
-    - endpoints: ["PC.IT:eth1", "CORE.SWITCH:eth5"]
-    - endpoints: ["PRINTER:eth1", "CORE.SWITCH:eth6"]
-    - endpoints: ["CAMERA:eth1", "CORE.SWITCH:eth7"]
-    - endpoints: ["PC.GUEST:eth1", "CORE.SWITCH:eth8"]
-    - endpoints: ["SRV.WEB.PUBLIC:eth1", "CORE.SWITCH:eth15"]
-    - endpoints: ["SRV.PROXY:eth1", "CORE.SWITCH:eth16"]
-    - endpoints: ["SRV.DC:eth1", "CORE.SWITCH:eth17"]
-    - endpoints: ["SRV.FILES:eth1", "CORE.SWITCH:eth18"]
-    - endpoints: ["SRV.WEB:eth1", "CORE.SWITCH:eth19"]
-    - endpoints: ["FIREWALL:eth2", "CORE.SWITCH:eth1"]
+    # internet side
     - endpoints: ["FIREWALL:eth1", "ISP:eth1"]
     - endpoints: ["PC.REMOTE:eth1", "ISP:eth2"]
+    # firewall: trunk to the core, and the DMZ on its own port
+    - endpoints: ["FIREWALL:eth2", "SW.CORE:eth1"]
+    - endpoints: ["FIREWALL:eth3", "SW.DMZ:eth1"]
+    # core -> access switches, 2 cables each (LACP bundle)
+    - endpoints: ["SW.CORE:eth2", "SW.FLOOR1:eth1"]
+    - endpoints: ["SW.CORE:eth3", "SW.FLOOR1:eth2"]
+    - endpoints: ["SW.CORE:eth4", "SW.FLOOR2:eth1"]
+    - endpoints: ["SW.CORE:eth5", "SW.FLOOR2:eth2"]
+    - endpoints: ["SW.CORE:eth6", "SW.SERVERS:eth1"]
+    - endpoints: ["SW.CORE:eth7", "SW.SERVERS:eth2"]
+    # floor 1
+    - endpoints: ["PC.USER:eth1", "SW.FLOOR1:eth3"]
+    - endpoints: ["PC.FINANCE:eth1", "SW.FLOOR1:eth4"]
+    - endpoints: ["PRINTER:eth1", "SW.FLOOR1:eth5"]
+    - endpoints: ["PC.GUEST:eth1", "SW.FLOOR1:eth6"]
+    # floor 2
+    - endpoints: ["PC.HR:eth1", "SW.FLOOR2:eth3"]
+    - endpoints: ["PC.IT:eth1", "SW.FLOOR2:eth4"]
+    - endpoints: ["CAMERA:eth1", "SW.FLOOR2:eth5"]
+    # server room
+    - endpoints: ["SRV.DC:eth1", "SW.SERVERS:eth3"]
+    - endpoints: ["SRV.FILES:eth1", "SW.SERVERS:eth4"]
+    - endpoints: ["SRV.WEB:eth1", "SW.SERVERS:eth5"]
+    # DMZ
+    - endpoints: ["SRV.WEB.PUBLIC:eth1", "SW.DMZ:eth2"]
+    - endpoints: ["SRV.PROXY:eth1", "SW.DMZ:eth3"]
